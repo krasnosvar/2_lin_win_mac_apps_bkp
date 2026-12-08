@@ -42,7 +42,10 @@ done
 command -v zip >/dev/null || { echo "ERROR: zip is not installed" >&2; exit 1; }
 
 OUT="${HOME}/homedir_configs_bkp-$(date +%d-%m-%Y).zip"
-[[ -e "$OUT" ]] && { echo "ERROR: $OUT already exists" >&2; exit 1; }
+if (( ! LIST_ONLY )) && [[ -e "$OUT" ]]; then
+  echo "ERROR: $OUT already exists" >&2
+  exit 1
+fi
 
 # ---- paths relative to $HOME -------------------------------------------------
 HOME_PATHS=(
@@ -50,7 +53,7 @@ HOME_PATHS=(
   .bashrc .bash_profile .bash_logout .profile .zshrc .zprofile .zshenv .p10k.zsh
   .inputrc .tmux.conf .vimrc .gtkrc-2.0
   # git / dev tooling
-  .gitconfig .config/git .gitlab .terraform.d/credentials.tfrc.json
+  .gitconfig .config/git .gitlab
   .config/helm .config/k9s .config/htop .config/nvim .config/zed .config/opencode/opencode.json
   .ansible.cfg .ansible/ansible.cfg
   # terminal / desktop
@@ -89,6 +92,7 @@ shopt -u nullglob
 
 SECRET_HOME_PATHS=(
   .ssh .gnupg .aws .kube/config .docker/config.json .netrc .npmrc .config/gh
+  .terraform.d/credentials.tfrc.json
   .codex/auth.json .gemini/oauth_creds.json .gemini/google_accounts.json
 )
 

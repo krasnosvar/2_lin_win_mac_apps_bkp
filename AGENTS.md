@@ -1,4 +1,4 @@
-# Agent instructions — offline backup
+# Agent instructions: offline backup
 
 This repository is an English-language backup utility, not a course.
 `apps.tsv` is the installer manifest; `scripts/backup.sh` also backs
@@ -19,6 +19,8 @@ Read the relevant script, manifest and README before changing behavior.
 - Keep the manifest format, command options and README aligned. Verify
   counts against the actual data before publishing numerical claims.
 - Do not commit without an explicit user request.
+- No em dashes (—) or en dashes (–) anywhere: use a plain hyphen "-",
+  a comma, a period, or a new sentence instead.
 
 ## Каталоги tests
 

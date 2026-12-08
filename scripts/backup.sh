@@ -3,14 +3,16 @@
 # backup.sh - one-file offline backup downloader.
 #
 # Downloads:
-#   - app installers from apps.tsv for linux/macos/windows;
+#   - app installers from apps.tsv for linux/macos/windows/android;
 #   - Fedora repo RPM packages with resolved dependencies;
-#   - Ubuntu/Debian repo DEB packages with dependencies when explicitly enabled;
-#   - boot/rescue ISO images.
+#   - Ubuntu/Debian repo DEB packages with dependencies when enabled;
+#   - boot/rescue ISO images;
+#   - VSCode extensions, Docker images, and Python/Go packages.
 #
 # Usage:
 #   ./scripts/backup.sh
 #   ./scripts/backup.sh --list
+#   ./scripts/backup.sh --os android
 #   ./scripts/backup.sh --portable
 #   ./scripts/backup.sh --no-iso
 #   ./scripts/backup.sh --no-fedora-repo
@@ -21,8 +23,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
-APPS_MANIFEST="${REPO_DIR}/apps.tsv"
-BACKUP_ROOT="${REPO_DIR}/backup"
+APPS_MANIFEST="${APPS_MANIFEST:-${REPO_DIR}/apps.tsv}"
+BACKUP_ROOT="${BACKUP_ROOT:-${REPO_DIR}/backup}"
 APP_OUT_DIR="${BACKUP_ROOT}/apps"
 ISO_OUT_DIR="${BACKUP_ROOT}/iso"
 
@@ -40,9 +42,10 @@ DO_DOCKER=1
 DO_PYTHON=1
 DO_GOLANG=1
 FEDORA_RELEASEVER="${FEDORA_VER}"
-APP_OS_LIST=(linux macos windows)
+APP_OS_LIST=(linux macos windows android)
 APP_ARCH=""
 FEDORA_LIST=""
+FEDORA_INSTALLED=0
 UBUNTU_LIST=""
 
 usage() {
@@ -52,9 +55,14 @@ backup.sh - one-file offline backup downloader.
 Usage:
   ./scripts/backup.sh
   ./scripts/backup.sh --list
+  ./scripts/backup.sh --os linux|macos|windows|android
+  ./scripts/backup.sh --arch x64|arm64
   ./scripts/backup.sh --portable
+  ./scripts/backup.sh --no-apps
   ./scripts/backup.sh --no-iso
+  ./scripts/backup.sh --only-iso
   ./scripts/backup.sh --no-fedora-repo
+  ./scripts/backup.sh --fedora-installed
   ./scripts/backup.sh --with-ubuntu-repo
   ./scripts/backup.sh --fedora-releasever 44
   ./scripts/backup.sh --no-vscode
@@ -223,6 +231,123 @@ krita
 freecad
 sweethome3d
 calibre
+# Offline docs, local repo indexing & AppImage runtime
+man-db
+man-pages
+info
+pinfo
+less
+plocate
+createrepo_c
+fuse
+fuse-libs
+# Archives & shell utilities
+tar
+zip
+unzip
+bzip2
+xz
+zstd
+7zip
+7zip-standalone
+cpio
+dos2unix
+file
+bc
+bash-completion
+# Disks, filesystems, encryption & hardware recovery
+cryptsetup
+lvm2
+mdadm
+parted
+gdisk
+btrfs-progs
+compsize
+e2fsprogs
+xfsprogs
+dosfstools
+exfatprogs
+ntfs-3g
+ntfsprogs
+hfsplus-tools
+hdparm
+nvme-cli
+pciutils
+usbutils
+efibootmgr
+fwupd
+testdisk
+ddrescue
+kde-partitionmanager
+mediawriter
+# Mobile, smartcards & GPG
+android-tools
+scrcpy
+kde-connect
+opensc
+pcsc-lite
+pcsc-lite-ccid
+gnupg2-scdaemon
+kleopatra
+kgpg
+# Extra network, VPN, shares & firewall
+autossh
+openssh-clients
+rclone
+httpie
+dnsmasq
+dante-server
+iptstate
+iptables-nft
+iptables-utils
+iproute
+iputils
+firewalld
+firewall-config
+cifs-utils
+nfs-utils
+samba-client
+NetworkManager-openvpn-gnome
+plasma-nm-openconnect
+plasma-nm-openvpn
+plasma-nm-l2tp
+plasma-nm-pptp
+plasma-nm-vpnc
+plasma-nm-openswan
+# Extra dev, VCS, desktop & media codecs
+openbao
+yamllint
+pipx
+subversion
+mercurial
+nasm
+firefox
+okular
+ark
+gwenview
+kolourpaint
+spectacle
+konsole
+dolphin
+filelight
+krdc
+krfb
+kcalc
+qrca
+skanpage
+tesseract
+tesseract-langpack-eng
+tesseract-langpack-rus
+ghostscript
+libavcodec-freeworld
+x265-libs
+gstreamer1-plugin-libav
+gstreamer1-plugin-openh264
+gstreamer1-plugins-bad-freeworld
+gstreamer1-plugins-ugly
+v4l-utils
+alsa-utils
+pipewire-utils
 EOF
 }
 
@@ -365,6 +490,7 @@ jupyter
 beautifulsoup4
 scrapy
 selenium
+playwright
 # DevOps & Cloud
 ansible
 paramiko
@@ -372,16 +498,23 @@ netmiko
 docker
 kubernetes
 boto3
+yamllint
+esptool
 # Utils & Dev Tools
 requests
+httpx
+python-dotenv
 pyyaml
 click
 pytest
+coverage
 black
 flake8
 mypy
 pillow
 jinja2
+uv
+virtualenv
 EOF
 }
 
@@ -392,9 +525,16 @@ github.com/go-delve/delve/cmd/dlv@latest
 golang.org/x/tools/gopls@latest
 golang.org/x/tools/cmd/goimports@latest
 github.com/golangci/golangci-lint/cmd/golangci-lint@latest
-# Testing & Mocking
+honnef.co/go/tools/cmd/staticcheck@latest
+golang.org/x/vuln/cmd/govulncheck@latest
+mvdan.cc/gofumpt@latest
+# Testing, Mocking & Codegen
 github.com/golang/mock/mockgen@latest
 gotest.tools/gotestsum@latest
+github.com/cweill/gotests/gotests@latest
+github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@latest
+google.golang.org/protobuf/cmd/protoc-gen-go@latest
+google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest
 # Web, API & Dev Experience
 github.com/swaggo/swag/cmd/swag@latest
 github.com/air-verse/air@latest
@@ -421,6 +561,7 @@ while [ $# -gt 0 ]; do
     --no-fedora-repo|--no-repo) DO_FEDORA_REPO=0; shift ;;
     --fedora-releasever) FEDORA_RELEASEVER="$2"; shift 2 ;;
     --fedora-list) FEDORA_LIST="$2"; shift 2 ;;
+    --fedora-installed) FEDORA_INSTALLED=1; shift ;;
     --with-ubuntu-repo) DO_UBUNTU_REPO=1; shift ;;
     --ubuntu-list) UBUNTU_LIST="$2"; DO_UBUNTU_REPO=1; shift 2 ;;
     -h|--help) usage; exit 0 ;;
@@ -430,7 +571,7 @@ done
 
 is_installer_ext() {
   case "$1" in
-    rpm|deb|dmg|pkg|msi|exe|zip|tar.gz|tar.xz|AppImage|run|bin) return 0 ;;
+    rpm|deb|rpm.tar.gz|deb.tar.gz|dmg|pkg|msi|exe|apk|zip|tar.gz|tgz|tar.xz|AppImage|run|bin) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -465,6 +606,7 @@ url_path_filename() {
   local clean name
   clean="${1%%#*}"
   clean="${clean%%\?*}"
+  clean="${clean%/download}"
   name="${clean##*/}"
   [ -n "$name" ] && [ "$name" != "$clean" ] || return 1
   name="${name//%20/ }"
@@ -492,7 +634,7 @@ content_disposition_filename() {
 remote_filename() {
   local url="$1" fallback="$2" ext="$3" name headers effective_url
   name="$(url_path_filename "$url" || true)"
-  if [ -n "$name" ] && { [ "$ext" = "bin" ] || [ "$ext" = "run" ] || [[ "$name" == *".${ext}" ]]; }; then
+  if [ -n "$name" ] && { [ "$ext" = "bin" ] || [ "$ext" = "run" ] || [[ "$name" == *".${ext}" ]] || [[ "$name" == *"_${ext}" ]]; }; then
     printf '%s\n' "$name"
     return 0
   fi
@@ -507,7 +649,7 @@ remote_filename() {
 
   effective_url="$(curl -fsSIL -o /dev/null -w '%{url_effective}' "$url" 2>/dev/null || true)"
   name="$(url_path_filename "$effective_url" || true)"
-  if [ -n "$name" ] && { [ "$ext" = "bin" ] || [ "$ext" = "run" ] || [[ "$name" == *".${ext}" ]]; }; then
+  if [ -n "$name" ] && { [ "$ext" = "bin" ] || [ "$ext" = "run" ] || [[ "$name" == *".${ext}" ]] || [[ "$name" == *"_${ext}" ]]; }; then
     printf '%s\n' "$name"
     return 0
   fi
@@ -595,8 +737,13 @@ read_package_list() {
 fedora_packages() {
   if [ -n "$FEDORA_LIST" ]; then
     read_package_list < "$FEDORA_LIST"
+  elif [ "$FEDORA_INSTALLED" = 1 ] && command -v dnf >/dev/null 2>&1; then
+    {
+      default_fedora_packages | read_package_list
+      dnf -q repoquery --userinstalled --qf '%{name}\n' 2>/dev/null
+    } | sort -u
   else
-    default_fedora_packages
+    default_fedora_packages | read_package_list
   fi
 }
 
@@ -604,7 +751,7 @@ ubuntu_packages() {
   if [ -n "$UBUNTU_LIST" ]; then
     read_package_list < "$UBUNTU_LIST"
   else
-    default_ubuntu_packages
+    default_ubuntu_packages | read_package_list
   fi
 }
 
@@ -742,7 +889,8 @@ download_fedora_repo() {
     echo "  > ${pkg}"
     if dnf -y --nogpgcheck --releasever="$releasever" --forcearch="$arch" \
       --setopt=gpgcheck=0 --setopt=repo_gpgcheck=0 \
-      download --resolve --skip-unavailable --exclude="*.i686" --destdir "$out_dir" "$pkg"; then
+      download --resolve --alldeps --arch="$arch" --arch=noarch \
+      --skip-unavailable --exclude="*.i686" --destdir "$out_dir" "$pkg"; then
       ok=$((ok+1))
     else
       echo "$pkg" >> "$fail_log"
@@ -852,46 +1000,43 @@ download_vscode_extensions() {
 
 print_plan() {
   if [ "$DO_APPS" = 1 ]; then
-    if [ "$INSTALLERS_ONLY" = 1 ]; then
-      echo "Planned app installers from apps.tsv:"
-      awk -F '\t' '
-        NF >= 6 && $1 !~ /^#/ && $5 ~ /^(rpm|deb|dmg|pkg|msi|exe)$/ { count[$3]++ }
-        END {
-          printf "  linux:   %d rpm/deb/etc\n", count["linux"] + 0
-          printf "  macos:   %d dmg/pkg/etc\n", count["macos"] + 0
-          printf "  windows: %d msi/exe/etc\n", count["windows"] + 0
-        }
-      ' "$APPS_MANIFEST"
-    else
-      echo "Planned app files from apps.tsv: all formats, including portable archives/binaries."
-    fi
+    echo "Planned app files from apps.tsv:"
+    awk -F '\t' '
+      NF >= 6 && $1 !~ /^#/ { count[$3]++ }
+      END {
+        printf "  linux:   %d entries\n", count["linux"] + 0
+        printf "  macos:   %d entries\n", count["macos"] + 0
+        printf "  windows: %d entries\n", count["windows"] + 0
+        printf "  android: %d entries\n", count["android"] + 0
+      }
+    ' "$APPS_MANIFEST"
   fi
 
   if [ "$DO_FEDORA_REPO" = 1 ]; then
     local repo_count
-    repo_count="$(fedora_packages | wc -l | tr -d ' ')"
+    repo_count="$(fedora_packages | read_package_list | wc -l | tr -d ' ')"
     echo "Planned Fedora ${FEDORA_RELEASEVER} repo packages: ${repo_count} package requests; dependencies resolved into one folder"
   fi
   if [ "$DO_UBUNTU_REPO" = 1 ]; then
     local ubuntu_count
-    ubuntu_count="$(ubuntu_packages | wc -l | tr -d ' ')"
+    ubuntu_count="$(ubuntu_packages | read_package_list | wc -l | tr -d ' ')"
     echo "Planned Ubuntu/Debian repo packages: ${ubuntu_count} package requests; dependencies resolved into one folder"
   fi
   if [ "$DO_VSCODE" = 1 ]; then
     local vscode_count
-    vscode_count="$(vscode_extensions | wc -l | tr -d ' ')"
+    vscode_count="$(vscode_extensions | read_package_list | wc -l | tr -d ' ')"
     echo "Planned VSCode extensions: ${vscode_count} extensions -> backup/vscode-extensions/"
   fi
   if [ "$DO_DOCKER" = 1 ]; then
-    local dcount; dcount="$(default_docker_images | wc -l | tr -d ' ')"
+    local dcount; dcount="$(default_docker_images | read_package_list | wc -l | tr -d ' ')"
     echo "Planned Docker images: ${dcount} images -> backup/docker-images/"
   fi
   if [ "$DO_PYTHON" = 1 ]; then
-    local pcount; pcount="$(default_python_packages | wc -l | tr -d ' ')"
+    local pcount; pcount="$(default_python_packages | read_package_list | wc -l | tr -d ' ')"
     echo "Planned Python packages: ${pcount} packages -> backup/python-packages/"
   fi
   if [ "$DO_GOLANG" = 1 ]; then
-    local gcount; gcount="$(default_golang_packages | wc -l | tr -d ' ')"
+    local gcount; gcount="$(default_golang_packages | read_package_list | wc -l | tr -d ' ')"
     echo "Planned Golang packages: ${gcount} packages -> backup/golang-packages/"
   fi
   echo
@@ -906,7 +1051,7 @@ download_docker_images() {
   fi
   if [ "$LIST_ONLY" = 1 ]; then
     echo "Planned Docker images -> ${out_dir}"
-    default_docker_images | sed 's/^/  · /'
+    default_docker_images | read_package_list | sed 's/^/  · /'
     echo "dry-run only; no images downloaded"
     return 0
   fi
@@ -940,7 +1085,7 @@ download_docker_images() {
       echo "    !! failed to pull: ${img}" >&2
       fail=$((fail+1))
     fi
-  done < <(default_docker_images)
+  done < <(default_docker_images | read_package_list)
 
   echo "done docker: ${ok} downloaded, ${skip} skipped, ${fail} failed"
 }
@@ -957,13 +1102,13 @@ download_python_packages() {
 
   if [ "$LIST_ONLY" = 1 ]; then
     echo "Planned Python packages -> ${out_dir}"
-    default_python_packages | sed 's/^/  · /'
+    default_python_packages | read_package_list | sed 's/^/  · /'
     echo "dry-run only; no packages downloaded"
     return 0
   fi
 
   mkdir -p "$out_dir"
-  mapfile -t pkgs < <(default_python_packages)
+  mapfile -t pkgs < <(default_python_packages | read_package_list)
   
   echo "  · Downloading python packages to ${out_dir}..."
   if $pip_cmd download -d "$out_dir" "${pkgs[@]}"; then
@@ -983,7 +1128,7 @@ download_golang_packages() {
 
   if [ "$LIST_ONLY" = 1 ]; then
     echo "Planned Golang packages (compiled to bin) -> ${out_dir}"
-    default_golang_packages | sed 's/^/  · /'
+    default_golang_packages | read_package_list | sed 's/^/  · /'
     echo "dry-run only; no packages compiled"
     return 0
   fi
@@ -1001,7 +1146,7 @@ download_golang_packages() {
       echo "    !! failed: ${pkg}" >&2
       fail=$((fail+1))
     fi
-  done < <(default_golang_packages)
+  done < <(default_golang_packages | read_package_list)
 
   echo "done golang: ${ok} compiled, ${fail} failed"
 }

@@ -2,22 +2,24 @@
 #
 # Tab-separated. One row = one downloadable installer file.
 # Columns:
-#   group   logical folder (office, browsers, media, ...)
+#   group   logical folder (office, browsers, media, mobile, ...)
 #   app     application folder name
-#   os      linux | macos | windows
+#   os      linux | macos | windows | android
 #   arch    x64 | arm64
-#   ext     rpm | deb | dmg | pkg | msi | exe | AppImage | zip | tar.gz | tar.xz
+#   ext     rpm | deb | dmg | pkg | msi | exe | apk | AppImage | zip
+#           | tar.gz | tar.xz | tgz | rpm.tar.gz | deb.tar.gz | run | bin
 #   source  where to fetch from, one of:
-#             https://...            -> direct download (redirects are followed)
-#             gh:owner/repo:REGEX    -> newest GitHub release asset whose name matches REGEX
-#             ghtag:owner/repo:URL   -> newest GitHub tag substituted into URL
-#             dir:BASE|SEG|...|FILE  -> newest matching file in a directory index
-#             page:URL|REGEX         -> first absolute link on a download page
+#             https://...            -> direct download (follows redirects)
+#             gh:owner/repo:REGEX    -> newest GitHub release asset
+#             ghtag:owner/repo:URL   -> newest GitHub tag in URL template
+#             dir:BASE|SEG|...|FILE  -> newest match in a directory index
+#             page:URL|REGEX         -> first matching link on a web page
 #
-# Downloaded files land in:  backups/apps/<group>/<app>/<os>-<arch>/<vendor-filename>
+# Downloaded files land in:
+#   backup/apps/<group>/<app>/<os>-<arch>/<vendor-filename>
 #
-# Apps that ship ONLY through distro repos or version-pinned URLs are listed in
-# README.md instead - install those with the OS scripts in
+# Apps that ship ONLY through distro repos or version-pinned URLs are listed
+# in README.md instead - install those with the OS scripts in
 # 1_sysadm_sre_devops_tools, or grab them by hand.
 #
 # group	app	os	arch	ext	source
@@ -37,6 +39,8 @@ browsers	firefox	linux	x64	tar.xz	https://download.mozilla.org/?product=firefox-
 browsers	firefox	macos	x64	dmg	https://download.mozilla.org/?product=firefox-latest-ssl&os=osx&lang=en-US
 browsers	firefox	windows	x64	exe	https://download.mozilla.org/?product=firefox-latest-ssl&os=win64&lang=en-US
 browsers	firefox	windows	arm64	exe	https://download.mozilla.org/?product=firefox-latest-ssl&os=win64-aarch64&lang=en-US
+browsers	floorp	linux	x64	tar.xz	gh:Floorp-Projects/Floorp:^floorp-linux-x86_64\.tar\.xz$
+browsers	floorp	linux	arm64	tar.xz	gh:Floorp-Projects/Floorp:^floorp-linux-aarch64\.tar\.xz$
 browsers	floorp	windows	x64	exe	gh:Floorp-Projects/Floorp:floorp-windows-x86_64\.installer\.exe$
 browsers	floorp	macos	x64	dmg	gh:Floorp-Projects/Floorp:floorp-macOS-universal\.dmg$
 browsers	vivaldi	linux	x64	deb	dir:https://repo.vivaldi.com/stable/deb/pool/main/|vivaldi-stable_.*_amd64\.deb$
@@ -65,6 +69,11 @@ office	neovim	windows	x64	msi	gh:neovim/neovim:nvim-win64\.msi$
 office	neovim	windows	arm64	msi	gh:neovim/neovim:nvim-win-arm64\.msi$
 office	notepad-plus-plus	windows	x64	exe	gh:notepad-plus-plus/notepad-plus-plus:npp\..*\.Installer\.x64\.exe$
 office	notepad-plus-plus	windows	arm64	exe	gh:notepad-plus-plus/notepad-plus-plus:npp\..*\.Installer\.arm64\.exe$
+office	obsidian	linux	x64	AppImage	gh:obsidianmd/obsidian-releases:^Obsidian-[0-9.]+\.AppImage$
+office	obsidian	linux	arm64	AppImage	gh:obsidianmd/obsidian-releases:^Obsidian-[0-9.]+-arm64\.AppImage$
+office	obsidian	linux	x64	deb	gh:obsidianmd/obsidian-releases:^obsidian_[0-9.]+_amd64\.deb$
+office	obsidian	macos	x64	dmg	gh:obsidianmd/obsidian-releases:^Obsidian-[0-9.]+\.dmg$
+office	obsidian	windows	x64	exe	gh:obsidianmd/obsidian-releases:^Obsidian-[0-9.]+\.exe$
 
 # ─── media ──────────────────────────────────────────────────────────────────
 media	obs-studio	windows	x64	exe	gh:obsproject/obs-studio:OBS-Studio-.*-Windows-x64-Installer\.exe$
@@ -207,6 +216,21 @@ devops	awscli	linux	x64	zip	https://awscli.amazonaws.com/awscli-exe-linux-x86_64
 devops	awscli	linux	arm64	zip	https://awscli.amazonaws.com/awscli-exe-linux-aarch64.zip
 devops	awscli	macos	x64	pkg	https://awscli.amazonaws.com/AWSCLIV2.pkg
 devops	awscli	windows	x64	msi	https://awscli.amazonaws.com/AWSCLIV2.msi
+devops	helmfile	linux	x64	tar.gz	gh:helmfile/helmfile:^helmfile_.*_linux_amd64\.tar\.gz$
+devops	helmfile	linux	arm64	tar.gz	gh:helmfile/helmfile:^helmfile_.*_linux_arm64\.tar\.gz$
+devops	helmfile	macos	x64	tar.gz	gh:helmfile/helmfile:^helmfile_.*_darwin_amd64\.tar\.gz$
+devops	helmfile	macos	arm64	tar.gz	gh:helmfile/helmfile:^helmfile_.*_darwin_arm64\.tar\.gz$
+devops	helmfile	windows	x64	tar.gz	gh:helmfile/helmfile:^helmfile_.*_windows_amd64\.tar\.gz$
+devops	kustomize	linux	x64	tar.gz	gh:kubernetes-sigs/kustomize:^kustomize_v.*_linux_amd64\.tar\.gz$
+devops	kustomize	linux	arm64	tar.gz	gh:kubernetes-sigs/kustomize:^kustomize_v.*_linux_arm64\.tar\.gz$
+devops	kustomize	macos	x64	tar.gz	gh:kubernetes-sigs/kustomize:^kustomize_v.*_darwin_amd64\.tar\.gz$
+devops	kustomize	macos	arm64	tar.gz	gh:kubernetes-sigs/kustomize:^kustomize_v.*_darwin_arm64\.tar\.gz$
+devops	kustomize	windows	x64	zip	gh:kubernetes-sigs/kustomize:^kustomize_v.*_windows_amd64\.zip$
+devops	tflint	linux	x64	zip	gh:terraform-linters/tflint:^tflint_linux_amd64\.zip$
+devops	tflint	linux	arm64	zip	gh:terraform-linters/tflint:^tflint_linux_arm64\.zip$
+devops	tflint	macos	x64	zip	gh:terraform-linters/tflint:^tflint_darwin_amd64\.zip$
+devops	tflint	macos	arm64	zip	gh:terraform-linters/tflint:^tflint_darwin_arm64\.zip$
+devops	tflint	windows	x64	zip	gh:terraform-linters/tflint:^tflint_windows_amd64\.zip$
 
 # ─── dev (IDEs, languages, git) ─────────────────────────────────────────────
 # IDEs & AI Code Editors
@@ -273,6 +297,11 @@ languages	rust	linux	arm64	bin	https://static.rust-lang.org/rustup/dist/aarch64-
 languages	rust	macos	x64	bin	https://static.rust-lang.org/rustup/dist/x86_64-apple-darwin/rustup-init
 languages	rust	macos	arm64	bin	https://static.rust-lang.org/rustup/dist/aarch64-apple-darwin/rustup-init
 languages	rust	windows	x64	exe	https://static.rust-lang.org/rustup/dist/x86_64-pc-windows-msvc/rustup-init.exe
+languages	uv	linux	x64	tar.gz	gh:astral-sh/uv:^uv-x86_64-unknown-linux-gnu\.tar\.gz$
+languages	uv	linux	arm64	tar.gz	gh:astral-sh/uv:^uv-aarch64-unknown-linux-gnu\.tar\.gz$
+languages	uv	macos	x64	tar.gz	gh:astral-sh/uv:^uv-x86_64-apple-darwin\.tar\.gz$
+languages	uv	macos	arm64	tar.gz	gh:astral-sh/uv:^uv-aarch64-apple-darwin\.tar\.gz$
+languages	uv	windows	x64	zip	gh:astral-sh/uv:^uv-x86_64-pc-windows-msvc\.zip$
 
 # ─── network ────────────────────────────────────────────────────────────────
 network	postman	linux	x64	tar.gz	https://dl.pstmn.io/download/latest/linux_64
@@ -293,6 +322,12 @@ network	winmtr	windows	x64	zip	gh:White-Tiger/WinMTR:WinMTR-v[0-9]+-static\.zip$
 network	tigervnc	windows	x64	exe	https://sourceforge.net/projects/tigervnc/files/stable/1.16.2/tigervnc64-1.16.2.exe/download
 network	tigervnc	macos	x64	dmg	https://sourceforge.net/projects/tigervnc/files/stable/1.16.2/TigerVNC-1.16.2.dmg/download
 network	wireguard	windows	x64	exe	https://download.wireguard.com/windows-client/wireguard-installer.exe
+network	v2rayn	linux	x64	rpm	gh:2dust/v2rayN:^v2rayN-linux-rhel-64\.rpm$
+network	v2rayn	linux	x64	deb	gh:2dust/v2rayN:^v2rayN-linux-64\.deb$
+network	v2rayn	linux	arm64	deb	gh:2dust/v2rayN:^v2rayN-linux-arm64\.deb$
+network	v2rayn	macos	x64	dmg	gh:2dust/v2rayN:^v2rayN-macos-64\.dmg$
+network	v2rayn	macos	arm64	dmg	gh:2dust/v2rayN:^v2rayN-macos-arm64\.dmg$
+network	v2rayn	windows	x64	zip	gh:2dust/v2rayN:^v2rayN-windows-64-desktop\.zip$
 
 # ─── cad / eda ──────────────────────────────────────────────────────────────
 cad	freecad	linux	x64	AppImage	gh:FreeCAD/FreeCAD:FreeCAD_.*-Linux-x86_64-.*\.AppImage$
@@ -372,3 +407,13 @@ utils	qbittorrent	windows	x64	exe	https://sourceforge.net/projects/qbittorrent/f
 utils	teraterm	windows	x64	exe	gh:TeraTermProject/teraterm:teraterm-[0-9.]+-x64\.exe$
 utils	teraterm	windows	arm64	exe	gh:TeraTermProject/teraterm:teraterm-[0-9.]+-arm64\.exe$
 utils	maccy	macos	x64	zip	gh:p0deje/Maccy:Maccy\.app\.zip$
+utils	scrcpy	linux	x64	tar.gz	gh:Genymobile/scrcpy:^scrcpy-linux-x86_64-v.*\.tar\.gz$
+utils	scrcpy	macos	x64	tar.gz	gh:Genymobile/scrcpy:^scrcpy-macos-x86_64-v.*\.tar\.gz$
+utils	scrcpy	macos	arm64	tar.gz	gh:Genymobile/scrcpy:^scrcpy-macos-aarch64-v.*\.tar\.gz$
+utils	scrcpy	windows	x64	zip	gh:Genymobile/scrcpy:^scrcpy-win64-v.*\.zip$
+
+# ─── mobile (Android APKs) ──────────────────────────────────────────────────
+mobile	osmand	android	arm64	apk	page:https://f-droid.org/en/packages/net.osmand.plus/|https://f-droid\.org/repo/net\.osmand\.plus_[0-9]+3\.apk$
+mobile	cpux	android	arm64	apk	page:https://ws75.aptoide.com/api/7/app/getMeta?package_name=com.abs.cpu_z_advance|pool\.apk\.aptoide\.com/.*\.apk$
+mobile	wifiman	android	arm64	apk	page:https://ws75.aptoide.com/api/7/app/getMeta?package_name=com.ubnt.usurvey|pool\.apk\.aptoide\.com/.*\.apk$
+mobile	esim-on-sim	android	arm64	apk	gh:Vinciepincie/esim-on-sim:^eSIM-On-SIM\.apk$

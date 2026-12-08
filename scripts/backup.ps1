@@ -6,6 +6,7 @@
     Usage:
       powershell -ExecutionPolicy Bypass -File .\scripts\backup.ps1
       powershell -ExecutionPolicy Bypass -File .\scripts\backup.ps1 -Os windows
+      powershell -ExecutionPolicy Bypass -File .\scripts\backup.ps1 -Os android
       powershell -ExecutionPolicy Bypass -File .\scripts\backup.ps1 -Arch x64
       powershell -ExecutionPolicy Bypass -File .\scripts\backup.ps1 -InstallersOnly
       powershell -ExecutionPolicy Bypass -File .\scripts\backup.ps1 -List
@@ -30,7 +31,7 @@ $OutDir   = Join-Path (Join-Path $RepoDir "backup") "apps"
 Write-Host "OS=$Os  ARCH=$(if($Arch){$Arch}else{'all'})  TYPES=$(if($InstallersOnly){'installers'}else{'all'})  ->  $OutDir"
 
 function Test-InstallerExt([string]$ext) {
-    return $ext -in @("rpm", "deb", "dmg", "pkg", "msi", "exe")
+    return $ext -in @("rpm", "deb", "dmg", "pkg", "msi", "exe", "apk")
 }
 
 function ConvertTo-SafeFileName([string]$name) {
@@ -40,6 +41,7 @@ function ConvertTo-SafeFileName([string]$name) {
 function Get-UrlPathFileName([string]$url) {
     $clean = ($url -split '#')[0]
     $clean = ($clean -split '\?')[0]
+    $clean = $clean -replace '/download$', ''
     $name = [IO.Path]::GetFileName($clean)
     if (-not $name) { return $null }
     return (ConvertTo-SafeFileName ([Uri]::UnescapeDataString($name)))
@@ -47,7 +49,7 @@ function Get-UrlPathFileName([string]$url) {
 
 function Get-RemoteFileName([string]$url, [string]$fallback, [string]$ext) {
     $name = Get-UrlPathFileName $url
-    if ($name -and (($ext -in @("bin", "run")) -or $name.EndsWith(".$ext"))) {
+    if ($name -and (($ext -in @("bin", "run")) -or $name.EndsWith(".$ext") -or $name.EndsWith("_$ext"))) {
         return $name
     }
 
@@ -63,7 +65,7 @@ function Get-RemoteFileName([string]$url, [string]$fallback, [string]$ext) {
             }
         }
         $finalName = Get-UrlPathFileName $r.BaseResponse.ResponseUri.AbsoluteUri
-        if ($finalName -and (($ext -in @("bin", "run")) -or $finalName.EndsWith(".$ext"))) {
+        if ($finalName -and (($ext -in @("bin", "run")) -or $finalName.EndsWith(".$ext") -or $finalName.EndsWith("_$ext"))) {
             return $finalName
         }
     } catch {}
