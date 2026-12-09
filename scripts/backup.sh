@@ -25,8 +25,6 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 APPS_MANIFEST="${APPS_MANIFEST:-${REPO_DIR}/apps.tsv}"
 BACKUP_ROOT="${BACKUP_ROOT:-${REPO_DIR}/backup}"
-APP_OUT_DIR="${BACKUP_ROOT}/apps"
-ISO_OUT_DIR="${BACKUP_ROOT}/iso"
 
 FEDORA_VER="44"
 UBUNTU_LTS="26.04"
@@ -41,6 +39,8 @@ DO_VSCODE=1
 DO_DOCKER=1
 DO_PYTHON=1
 DO_GOLANG=1
+DO_MAPS=1
+DO_AI_MODELS=1
 FEDORA_RELEASEVER="${FEDORA_VER}"
 APP_OS_LIST=(linux macos windows android)
 APP_ARCH=""
@@ -54,6 +54,7 @@ backup.sh - one-file offline backup downloader.
 
 Usage:
   ./scripts/backup.sh
+  ./scripts/backup.sh --out /mnt/disk2/backup
   ./scripts/backup.sh --list
   ./scripts/backup.sh --os linux|macos|windows|android
   ./scripts/backup.sh --arch x64|arm64
@@ -69,6 +70,8 @@ Usage:
   ./scripts/backup.sh --no-docker
   ./scripts/backup.sh --no-python
   ./scripts/backup.sh --no-golang
+  ./scripts/backup.sh --no-maps
+  ./scripts/backup.sh --no-ai-models
 
 Main outputs:
   backup/apps/
@@ -78,6 +81,8 @@ Main outputs:
   backup/docker-images/
   backup/python-packages/
   backup/golang-packages/
+  backup/maps/
+  backup/ai-models/
 EOF
 }
 
@@ -91,7 +96,7 @@ apt
 ca-certificates
 curl
 dnf-plugins-core
-plasma-workspace-x11
+plasma-workspace
 sysfsutils
 sysstat
 htop
@@ -348,6 +353,16 @@ gstreamer1-plugins-ugly
 v4l-utils
 alsa-utils
 pipewire-utils
+HandBrake
+HandBrake-gui
+steam
+qgis
+gpxsee
+qmapshack
+viking
+kate
+pdfarranger
+sqlitebrowser
 EOF
 }
 
@@ -427,44 +442,74 @@ EOF
 
 default_docker_images() {
   cat <<'EOF'
-# OS & Base
-ubuntu:latest
-debian:latest
-alpine:latest
-# Languages
-python:3.12
-golang:1.22
-node:20
-openjdk:21
-rust:latest
-ruby:3.3
-php:8.3-fpm
-# Web & Proxies
-nginx:latest
-httpd:latest
-traefik:latest
-caddy:latest
-haproxy:latest
-# Databases & Caches
-postgres:16
-mysql:8
-mariadb:latest
-mongo:latest
-redis:latest
-memcached:latest
-elasticsearch:8.13.0
-# Message Brokers
-rabbitmq:latest
-# Observability & DevOps
-prom/prometheus:latest
-grafana/grafana:latest
-gitlab/gitlab-runner:latest
-jenkins/jenkins:lts
-hashicorp/terraform:latest
-amazon/aws-cli:latest
-sonarqube:lts
-# AI / Local LLM
-ollama/ollama:latest
+# OS & Base (exact pinned multi-arch amd64 + arm64)
+ubuntu:26.04
+debian:13.8-slim
+alpine:3.25.0
+rockylinux/rockylinux:10.3
+busybox:1.38.0
+# Languages & Runtimes
+python:3.14.10-slim
+golang:1.26.11-alpine
+node:24.23.0-alpine
+eclipse-temurin:21.0.13_9-jdk-alpine
+rust:1.99.1-slim
+ruby:4.0.10-slim
+php:8.5.13-fpm-alpine
+# Web, Reverse Proxies & Ingress
+nginx:1.31.10-alpine
+httpd:2.4.71-alpine
+traefik:v3.8.1
+caddy:2.11.9-alpine
+haproxy:3.5.0-alpine
+envoyproxy/envoy:v1.39.6
+# Databases, Vector, Analytics & Caches
+postgres:18.7-alpine
+pgvector/pgvector:0.8.7-pg18
+mysql:9.7.4
+mariadb:12.3.4
+mongo:8.3.17
+redis:8.8.5-alpine
+valkey/valkey:9.2.1-alpine
+memcached:1.6.46-alpine
+clickhouse/clickhouse-server:26.11.13-alpine
+elasticsearch:9.5.7
+# Message Brokers & Streaming
+rabbitmq:4.4.1-management-alpine
+nats:2.12.15-alpine
+apache/kafka:4.4.0
+# Self-Hosted Server Infra (Registry, S3, Git, IAM, DNS, Cloud, VPN, Ops)
+registry:3.1.3
+ghcr.io/project-zot/zot:v2.1.24
+dxflrs/garage:v2.6.0
+gitea/gitea:1.26.4
+gitlab/gitlab-runner:v19.6.2
+hashicorp/vault:1.21.4
+quay.io/keycloak/keycloak:26.8.2
+nextcloud:33.0.11-apache
+rustdesk/rustdesk-server:1.1.16
+coredns/coredns:1.14.7
+adguard/adguardhome:v0.107.80
+ghcr.io/wg-easy/wg-easy:15.5.0
+portainer/portainer-ce:2.39.9-alpine
+nicolaka/netshoot:v0.16
+# Observability & Monitoring
+prom/prometheus:v3.16.0
+prom/node-exporter:v1.11.1
+prom/alertmanager:v0.29.0
+grafana/grafana:13.4.0
+grafana/loki:3.7.11
+victoriametrics/victoria-metrics:v1.139.0
+louislam/uptime-kuma:2.5.13
+# CI/CD, IaC & Local AI
+jenkins/jenkins:2.580.3-lts-jdk21
+sonarqube:26.12.0.136340-community
+hashicorp/terraform:1.17.3
+amazon/aws-cli:2.39.7
+ollama/ollama:0.40.21
+ghcr.io/open-webui/open-webui:v0.14.0
+maptiler/tileserver-gl:v5.7.0
+stirlingtools/stirling-pdf:3.5.0
 EOF
 }
 
@@ -515,6 +560,8 @@ pillow
 jinja2
 uv
 virtualenv
+aider-chat
+argostranslate
 EOF
 }
 
@@ -548,16 +595,19 @@ EOF
 while [ $# -gt 0 ]; do
   case "$1" in
     --list) LIST_ONLY=1; shift ;;
+    --out|--output-dir) BACKUP_ROOT="$2"; shift 2 ;;
     --portable|--all-formats) INSTALLERS_ONLY=0; shift ;;
     --os) APP_OS_LIST=("$2"); shift 2 ;;
     --arch) APP_ARCH="$2"; shift 2 ;;
     --no-apps) DO_APPS=0; shift ;;
     --no-iso) DO_ISO=0; shift ;;
-    --only-iso) DO_APPS=0; DO_FEDORA_REPO=0; DO_UBUNTU_REPO=0; DO_VSCODE=0; DO_DOCKER=0; DO_PYTHON=0; DO_GOLANG=0; DO_ISO=1; shift ;;
+    --only-iso) DO_APPS=0; DO_FEDORA_REPO=0; DO_UBUNTU_REPO=0; DO_VSCODE=0; DO_DOCKER=0; DO_PYTHON=0; DO_GOLANG=0; DO_MAPS=0; DO_AI_MODELS=0; DO_ISO=1; shift ;;
     --no-vscode) DO_VSCODE=0; shift ;;
     --no-docker) DO_DOCKER=0; shift ;;
     --no-python) DO_PYTHON=0; shift ;;
     --no-golang) DO_GOLANG=0; shift ;;
+    --no-maps) DO_MAPS=0; shift ;;
+    --no-ai-models) DO_AI_MODELS=0; shift ;;
     --no-fedora-repo|--no-repo) DO_FEDORA_REPO=0; shift ;;
     --fedora-releasever) FEDORA_RELEASEVER="$2"; shift 2 ;;
     --fedora-list) FEDORA_LIST="$2"; shift 2 ;;
@@ -569,9 +619,12 @@ while [ $# -gt 0 ]; do
   esac
 done
 
+APP_OUT_DIR="${BACKUP_ROOT}/apps"
+ISO_OUT_DIR="${BACKUP_ROOT}/iso"
+
 is_installer_ext() {
   case "$1" in
-    rpm|deb|rpm.tar.gz|deb.tar.gz|dmg|pkg|msi|exe|apk|zip|tar.gz|tgz|tar.xz|AppImage|run|bin) return 0 ;;
+    rpm|deb|rpm.tar.gz|deb.tar.gz|dmg|pkg|msi|exe|apk|jar|zip|tar.gz|tgz|tar.xz|tar.zst|AppImage|run|bin) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -691,12 +744,29 @@ resolve_url() {
     gh:*)
       local body repo regex tag file
       body="${src#gh:}"; repo="${body%%:*}"; regex="${body#*:}"
-      tag="$(gh_latest_tag "$repo")"; [ -z "$tag" ] && return 1
-      file="$(curl -fsSL "https://github.com/${repo}/releases/expanded_assets/${tag}" \
-        | grep -oE "/${repo}/releases/download/[^\"]+" \
-        | sed 's#.*/##' | grep -E "$regex" | head -n1)"
-      [ -z "$file" ] && return 1
+      tag="$(gh_latest_tag "$repo")"
+      if [ -n "$tag" ]; then
+        file="$(curl -fsSL "https://github.com/${repo}/releases/expanded_assets/${tag}" \
+          | grep -oE '/[^/]+/[^/]+/releases/download/[^"]+' \
+          | sed 's#.*/##' | grep -E "$regex" | head -n1 || true)"
+      fi
+      if [ -z "${file:-}" ]; then
+        tag="$(curl -fsSL "https://github.com/${repo}/releases" 2>/dev/null \
+          | grep -oE "/${repo}/releases/tag/[^\"]+" | head -n1 | sed 's#.*/##' || true)"
+        [ -z "$tag" ] && return 1
+        file="$(curl -fsSL "https://github.com/${repo}/releases/expanded_assets/${tag}" \
+          | grep -oE '/[^/]+/[^/]+/releases/download/[^"]+' \
+          | sed 's#.*/##' | grep -E "$regex" | head -n1 || true)"
+      fi
+      [ -z "${file:-}" ] && return 1
       printf 'https://github.com/%s/releases/download/%s/%s\n' "$repo" "$tag" "$file"
+      ;;
+    verurl:*)
+      local body vurl tmpl ver
+      body="${src#verurl:}"; vurl="${body%%|*}"; tmpl="${body#*|}"
+      ver="$(curl -fsSL "$vurl" 2>/dev/null | tr -d '[:space:]')"
+      [ -z "$ver" ] && return 1
+      printf '%s\n' "${tmpl//\{ver\}/$ver}"
       ;;
     ghtag:*)
       local body repo tmpl tag ver
@@ -715,7 +785,7 @@ resolve_url() {
       local body base regex
       body="${src#page:}"; base="${body%%|*}"; regex="${body#*|}"
       curl -fsSL "$base" 2>/dev/null \
-        | grep -oE 'https?://[^"'"'"' <>]+' \
+        | grep -oE 'https?://[^"'"'"' <>)]+' \
         | grep -E "$regex" | head -n1
       ;;
     file:*)
@@ -811,20 +881,49 @@ download_apps_for_os() {
 
 iso_entries() {
   cat <<EOF
-fedora-workstation	dir:https://download.fedoraproject.org/pub/fedora/linux/releases/${FEDORA_VER}/Workstation/x86_64/iso/|Fedora-Workstation-.*x86_64.*\.iso$
+# Desktop Linux (ONLY Ubuntu & Fedora full versions, amd64 + arm64)
+fedora-workstation	dir:https://download.fedoraproject.org/pub/fedora/linux/releases/${FEDORA_VER}/Workstation/x86_64/iso/|Fedora-Workstation-Live-.*x86_64.*\.iso$
+fedora-workstation-arm64	dir:https://download.fedoraproject.org/pub/fedora/linux/releases/${FEDORA_VER}/Workstation/aarch64/iso/|Fedora-Workstation-Live-.*aarch64.*\.iso$
+fedora-kde-desktop	dir:https://download.fedoraproject.org/pub/fedora/linux/releases/${FEDORA_VER}/KDE/x86_64/iso/|Fedora-KDE-Desktop-Live-.*x86_64.*\.iso$
+fedora-kde-desktop-arm64	dir:https://download.fedoraproject.org/pub/fedora/linux/releases/${FEDORA_VER}/KDE/aarch64/iso/|Fedora-KDE-Desktop-Live-.*aarch64.*\.iso$
 ubuntu-desktop-lts	dir:https://releases.ubuntu.com/${UBUNTU_LTS}/|ubuntu-${UBUNTU_LTS}.*-desktop-amd64\.iso$
+ubuntu-desktop-lts-arm64	dir:https://cdimage.ubuntu.com/releases/${UBUNTU_LTS}/release/|ubuntu-${UBUNTU_LTS}.*-desktop-arm64\.iso$
+# Special-Purpose Distros (Pentest, Hypervisor, NAS, K8s OS, Router)
+kali-installer	dir:https://cdimage.kali.org/current/|kali-linux-[0-9.]+-installer-amd64\.iso$
+kali-installer-arm64	dir:https://cdimage.kali.org/current/|kali-linux-[0-9.]+-installer-arm64\.iso$
+proxmox-ve	dir:https://enterprise.proxmox.com/iso/|proxmox-ve_[0-9]+\\.[0-9]+-[0-9]+\\.iso$
+proxmox-ve-arm64	dir:https://enterprise.proxmox.com/iso/|proxmox-ve_[0-9]+\\.[0-9]+-[0-9]+-arm64\\.iso$
+truenas-scale	file:https://download.sys.truenas.net/TrueNAS-SCALE-Fangtooth/25.04.2.6/TrueNAS-SCALE-25.04.2.6.iso
+talos-amd64	gh:siderolabs/talos:^metal-amd64\.iso$
+talos-arm64	gh:siderolabs/talos:^metal-arm64\.iso$
+openwrt-x64	dir:https://downloads.openwrt.org/releases/|^[0-9]+\.[0-9]+\.[0-9]+/$|targets/|x86/|64/|openwrt-[0-9.]+-x86-64-generic-ext4-combined-efi\.img\.gz$
+openwrt-arm64	dir:https://downloads.openwrt.org/releases/|^[0-9]+\.[0-9]+\.[0-9]+/$|targets/|armsr/|armv8/|openwrt-[0-9.]+-armsr-armv8-generic-ext4-combined-efi\.img\.gz$
+# Server & Container OS (amd64 + arm64)
+debian-dvd	dir:https://cdimage.debian.org/debian-cd/current/amd64/iso-dvd/|debian-[0-9.]+-amd64-DVD-1\.iso$
+debian-dvd-arm64	dir:https://cdimage.debian.org/debian-cd/current/arm64/iso-dvd/|debian-[0-9.]+-arm64-DVD-1\.iso$
 debian-netinst	dir:https://cdimage.debian.org/debian-cd/current/amd64/iso-cd/|debian-[0-9].*-amd64-netinst\.iso$
-kali-installer	dir:https://cdimage.kali.org/current/|kali-linux-.*-installer-amd64\.iso$
-arch	dir:https://mirror.rackspace.com/archlinux/iso/latest/|archlinux-.*-x86_64\.iso$
+debian-netinst-arm64	dir:https://cdimage.debian.org/debian-cd/current/arm64/iso-cd/|debian-[0-9].*-arm64-netinst\.iso$
+ubuntu-server-lts	dir:https://releases.ubuntu.com/${UBUNTU_LTS}/|ubuntu-${UBUNTU_LTS}.*-live-server-amd64\.iso$
+ubuntu-server-lts-arm64	dir:https://cdimage.ubuntu.com/releases/${UBUNTU_LTS}/release/|ubuntu-${UBUNTU_LTS}.*-live-server-arm64\.iso$
+fedora-server	dir:https://download.fedoraproject.org/pub/fedora/linux/releases/${FEDORA_VER}/Server/x86_64/iso/|Fedora-Server-dvd-x86_64-.*\.iso$
+fedora-server-arm64	dir:https://download.fedoraproject.org/pub/fedora/linux/releases/${FEDORA_VER}/Server/aarch64/iso/|Fedora-Server-dvd-aarch64-.*\.iso$
+fedora-coreos	page:https://builds.coreos.fedoraproject.org/streams/stable.json|https://builds\.coreos\.fedoraproject\.org/prod/streams/stable/builds/[^"]+x86_64/fedora-coreos-[^"]+-live-iso\.x86_64\.iso$
+fedora-coreos-arm64	page:https://builds.coreos.fedoraproject.org/streams/stable.json|https://builds\.coreos\.fedoraproject\.org/prod/streams/stable/builds/[^"]+aarch64/fedora-coreos-[^"]+-live-iso\.aarch64\.iso$
+rocky-server	dir:https://download.rockylinux.org/pub/rocky/10/isos/x86_64/|Rocky-10\.[0-9]+-[0-9.]+-x86_64-minimal\.iso$
+rocky-server-arm64	dir:https://download.rockylinux.org/pub/rocky/10/isos/aarch64/|Rocky-10\.[0-9]+-[0-9.]+-aarch64-minimal\.iso$
+alpine-server	dir:https://dl-cdn.alpinelinux.org/alpine/latest-stable/releases/x86_64/|alpine-standard-[0-9.]+-x86_64\.iso$
+alpine-server-arm64	dir:https://dl-cdn.alpinelinux.org/alpine/latest-stable/releases/aarch64/|alpine-standard-[0-9.]+-aarch64\.iso$
+# Rescue & Multi-Boot Tools (amd64 + arm64)
 hirens-bootcd-pe	file:https://www.hirensbootcd.org/files/HBCD_PE_x64.iso
 rescuezilla	gh:rescuezilla/rescuezilla:rescuezilla-.*\.iso$
 ventoy-linux	gh:ventoy/Ventoy:ventoy-.*-linux\.tar\.gz$
 ventoy-windows	gh:ventoy/Ventoy:ventoy-.*-windows\.zip$
-gparted-live	page:https://sourceforge.net/projects/gparted/rss?path=/gparted-live-stable|https://sourceforge.net/projects/gparted/files/gparted-live-stable/[0-9.-]+/gparted-live-[0-9.-]+-amd64\.iso/download
-clonezilla-live	page:https://sourceforge.net/projects/clonezilla/rss?path=/clonezilla_live_stable|https://sourceforge.net/projects/clonezilla/files/clonezilla_live_stable/[0-9.-]+/clonezilla-live-[0-9.-]+-amd64\.iso/download
-systemrescue	page:https://sourceforge.net/projects/systemrescuecd/rss?path=/sysresccd-x86|https://sourceforge.net/projects/systemrescuecd/files/sysresccd-x86/[0-9.-]+/systemrescue-[0-9.-]+-amd64\.iso/download
-redorescue	gh:redorescue/redorescue:redorescue-[0-9.-]+\.iso$
-ubcd	file:https://mirror.sysadmin.network/pub/ubcd/ubcd533.iso
+gparted-live	page:https://sourceforge.net/projects/gparted/rss?path=/gparted-live-stable|https://sourceforge\.net/projects/gparted/files/gparted-live-stable/[0-9.-]+/gparted-live-[0-9.-]+-amd64\.iso/download
+clonezilla-live	page:https://sourceforge.net/projects/clonezilla/rss?path=/clonezilla_live_stable|https://sourceforge\.net/projects/clonezilla/files/clonezilla_live_stable/[0-9.-]+/clonezilla-live-[0-9.-]+-amd64\.iso/download
+systemrescue	page:https://sourceforge.net/projects/systemrescuecd/rss?path=/sysresccd-x86|https://sourceforge\.net/projects/systemrescuecd/files/sysresccd-x86/[0-9.-]+/systemrescue-[0-9.-]+-amd64\.iso/download
+fedora-rescue-arm64	dir:https://download.fedoraproject.org/pub/fedora/linux/releases/${FEDORA_VER}/Everything/aarch64/iso/|Fedora-Everything-netinst-aarch64-.*\.iso$
+redorescue	page:https://sourceforge.net/projects/redobackup/rss?limit=20|https://sourceforge\.net/projects/redobackup/files/redorescue-[0-9.]+\.iso/download
+ubcd	dir:https://mirror.koddos.net/ubcd/|ubcd[0-9]+\.iso$
 EOF
 }
 
@@ -833,6 +932,7 @@ download_isos() {
   echo "==================== ISO IMAGES ===================="
   while IFS=$'\t' read -r name source; do
     [ -z "${name:-}" ] && continue
+    case "$name" in \#*) continue ;; esac
     url="$(resolve_url "$source" || true)"
     if [ -z "$url" ]; then
       echo "  ! SKIP  ${name} (could not resolve: ${source})"
@@ -881,13 +981,14 @@ download_fedora_repo() {
     return 0
   fi
 
-  mkdir -p "$out_dir"
+  mkdir -p "$out_dir" "${BACKUP_ROOT}/.tmp/dnf-cache"
   local fail_log="${out_dir}/FAILED.txt"
   : > "$fail_log"
   local ok=0 fail=0 pkg
   for pkg in "${packages[@]}"; do
     echo "  > ${pkg}"
     if dnf -y --nogpgcheck --releasever="$releasever" --forcearch="$arch" \
+      --setopt=cachedir="${BACKUP_ROOT}/.tmp/dnf-cache" \
       --setopt=gpgcheck=0 --setopt=repo_gpgcheck=0 \
       download --resolve --alldeps --arch="$arch" --arch=noarch \
       --skip-unavailable --exclude="*.i686" --destdir "$out_dir" "$pkg"; then
@@ -898,6 +999,21 @@ download_fedora_repo() {
     fi
   done
 
+  if command -v createrepo_c >/dev/null 2>&1; then
+    createrepo_c --update "$out_dir"
+  elif command -v rpm2cpio >/dev/null 2>&1 && command -v cpio >/dev/null 2>&1 \
+    && compgen -G "${out_dir}/createrepo_c-[0-9]*.rpm" >/dev/null; then
+    local cr_tmp="${BACKUP_ROOT}/.tmp/createrepo"
+    mkdir -p "$cr_tmp"
+    (
+      cd "$cr_tmp"
+      for r in "${out_dir}"/createrepo_c*.rpm "${out_dir}"/drpm*.rpm; do
+        [ -f "$r" ] && rpm2cpio "$r" | cpio -idm 2>/dev/null
+      done
+      LD_LIBRARY_PATH="${cr_tmp}/usr/lib64:${cr_tmp}/usr/lib" \
+        "${cr_tmp}/usr/bin/createrepo_c" --update "$out_dir"
+    ) || echo "WARN: portable createrepo_c indexing skipped" >&2
+  fi
   if command -v sha256sum >/dev/null 2>&1; then
     ( cd "$out_dir" && find . -maxdepth 1 -type f -name '*.rpm' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS )
   fi
@@ -932,6 +1048,9 @@ download_ubuntu_repo() {
     -o Dir::Cache::archives::partial="${out_dir}/partial" \
     -y "${packages[@]}"
   rm -rf "${out_dir}/partial" "${out_dir}/lock"
+  if command -v dpkg-scanpackages >/dev/null 2>&1; then
+    ( cd "$out_dir" && dpkg-scanpackages . /dev/null | gzip -9c > Packages.gz )
+  fi
   if command -v sha256sum >/dev/null 2>&1; then
     ( cd "$out_dir" && sha256sum ./*.deb > SHA256SUMS )
   fi
@@ -960,9 +1079,15 @@ download_vscode_extensions() {
     local name="${ext#*.}"
     
     local platforms=("")
+    local ver="latest"
     case "$ext" in
-      ms-python.python|golang.Go|rust-lang.rust-analyzer|ms-vscode.cpptools)
+      rust-lang.rust-analyzer|ms-vscode.cpptools)
         platforms=("linux-x64" "linux-arm64" "win32-x64" "win32-arm64" "darwin-x64" "darwin-arm64")
+        ver="$(curl -fsSL -X POST "https://marketplace.visualstudio.com/_apis/public/gallery/extensionquery" \
+          -H "Content-Type: application/json" -H "Accept: application/json;api-version=3.0-preview.1" \
+          -d "{\"filters\":[{\"criteria\":[{\"filterType\":7,\"value\":\"${ext}\"}]}],\"flags\":514}" \
+          | grep -oE '"version":"[0-9.]+"' | head -n1 | cut -d'"' -f4 || true)"
+        [ -n "$ver" ] || ver="latest"
         ;;
     esac
 
@@ -974,7 +1099,7 @@ download_vscode_extensions() {
         url="https://marketplace.visualstudio.com/_apis/public/gallery/publishers/${pub}/vsextensions/${name}/latest/vspackage"
       else
         dest="${ext_dir}/${ext}-${plat}.vsix"
-        url="https://marketplace.visualstudio.com/_apis/public/gallery/publishers/${pub}/vsextensions/${name}/latest/vspackage?targetPlatform=${plat}"
+        url="https://marketplace.visualstudio.com/_apis/public/gallery/publishers/${pub}/vsextensions/${name}/${ver}/vspackage?targetPlatform=${plat}"
       fi
 
       if [ -s "$dest" ]; then
@@ -1029,7 +1154,7 @@ print_plan() {
   fi
   if [ "$DO_DOCKER" = 1 ]; then
     local dcount; dcount="$(default_docker_images | read_package_list | wc -l | tr -d ' ')"
-    echo "Planned Docker images: ${dcount} images -> backup/docker-images/"
+    echo "Planned Docker images: ${dcount} exact-pinned images x 2 arches (amd64 + arm64) -> backup/docker-images/"
   fi
   if [ "$DO_PYTHON" = 1 ]; then
     local pcount; pcount="$(default_python_packages | read_package_list | wc -l | tr -d ' ')"
@@ -1039,14 +1164,129 @@ print_plan() {
     local gcount; gcount="$(default_golang_packages | read_package_list | wc -l | tr -d ' ')"
     echo "Planned Golang packages: ${gcount} packages -> backup/golang-packages/"
   fi
+  if [ "$DO_MAPS" = 1 ]; then
+    local mcount; mcount="$(map_entries | read_package_list | wc -l | tr -d ' ')"
+    echo "Planned Offline Maps (Georgia + Moscow/MO): ${mcount} map files -> backup/maps/"
+  fi
+  if [ "$DO_AI_MODELS" = 1 ]; then
+    local acount; acount="$(ai_model_entries | read_package_list | wc -l | tr -d ' ')"
+    echo "Planned Local AI Models (GGUF + ONNX): ${acount} files -> backup/ai-models/"
+  fi
   echo
+}
+
+map_entries() {
+  local omaps_dir
+  omaps_dir="$(curl -fsSL "https://omaps.webfreak.org/maps/" 2>/dev/null \
+    | grep -oE '[0-9]{6}/' | sort -Vr | head -n1 || printf '261206/')"
+  [ -n "$omaps_dir" ] || omaps_dir="261206/"
+  cat <<EOF
+# OsmAnd (.obf.zip - World basemap + Georgia + Moscow + Moscow Oblast)
+osmand	World_basemap_2.obf.zip	https://download.osmand.net/download?standard=yes&file=World_basemap_2.obf.zip
+osmand	Georgia_asia_2.obf.zip	https://download.osmand.net/download?standard=yes&file=Georgia_asia_2.obf.zip
+osmand	Russia_moscow_asia_2.obf.zip	https://download.osmand.net/download?standard=yes&file=Russia_moscow_asia_2.obf.zip
+osmand	Russia_moskovskaya-oblast_asia_2.obf.zip	https://download.osmand.net/download?standard=yes&file=Russia_moskovskaya-oblast_asia_2.obf.zip
+# Organic Maps (.mwm - works on BOTH Android and Desktop Organic Maps)
+organicmaps	World.mwm	https://omaps.webfreak.org/maps/${omaps_dir}World.mwm
+organicmaps	WorldCoasts.mwm	https://omaps.webfreak.org/maps/${omaps_dir}WorldCoasts.mwm
+organicmaps	Georgia.mwm	https://omaps.webfreak.org/maps/${omaps_dir}Georgia.mwm
+organicmaps	Russia_Moscow.mwm	https://omaps.webfreak.org/maps/${omaps_dir}Russia_Moscow.mwm
+organicmaps	Russia_Moscow_Oblast_East.mwm	https://omaps.webfreak.org/maps/${omaps_dir}Russia_Moscow%20Oblast_East.mwm
+organicmaps	Russia_Moscow_Oblast_West.mwm	https://omaps.webfreak.org/maps/${omaps_dir}Russia_Moscow%20Oblast_West.mwm
+# Geofabrik raw OpenStreetMap (.osm.pbf - for QGIS, JOSM, TileServer)
+geofabrik	georgia-latest.osm.pbf	https://download.geofabrik.de/europe/georgia-latest.osm.pbf
+geofabrik	central-fed-district-latest.osm.pbf	https://download.geofabrik.de/russia/central-fed-district-latest.osm.pbf
+EOF
+}
+
+download_maps() {
+  local out_root="${BACKUP_ROOT}/maps" ok=0 skip=0 fail=0
+  echo "==================== OFFLINE MAPS ===================="
+  while IFS=$'\t' read -r subdir fname url; do
+    [ -z "${subdir:-}" ] && continue
+    case "$subdir" in \#*) continue ;; esac
+    local dest_dir="${out_root}/${subdir}"
+    local dest="${dest_dir}/${fname}"
+    if [ "$LIST_ONLY" != 1 ] && checksum_ok "$dest"; then
+      echo "  = OK    maps/${subdir}/${fname} (checksum ok)"
+      skip=$((skip+1))
+      continue
+    fi
+    echo "  · maps/${subdir}/${fname}  <-  ${url}"
+    [ "$LIST_ONLY" = 1 ] && continue
+    mkdir -p "$dest_dir"
+    if curl -fL --retry 3 --retry-delay 2 -C - -o "$dest" "$url"; then
+      write_checksum "$dest"
+      ok=$((ok+1))
+    else
+      echo "    !! failed: ${url}" >&2
+      fail=$((fail+1))
+    fi
+  done < <(map_entries)
+  echo "done maps: ${ok} downloaded, ${skip} skipped, ${fail} failed"
+}
+
+ai_model_entries() {
+  cat <<'EOF'
+# 1. Flagship All-in-One MoE (Chat + Reasoning + Vision, 35B total / 3B active)
+qwen4-35b-a3b	Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf	https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf
+qwen4-35b-a3b	Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf	https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf
+qwen4-35b-a3b	mmproj-F16.gguf	https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/resolve/main/mmproj-F16.gguf
+# 2. Compact 16GB-RAM Multimodal Fallback (Chat + Vision + Audio)
+gemma4-12b	gemma-4-12b-it-Q4_K_M.gguf	https://huggingface.co/unsloth/gemma-4-12b-it-GGUF/resolve/main/gemma-4-12b-it-Q4_K_M.gguf
+gemma4-12b	mmproj-F16.gguf	https://huggingface.co/unsloth/gemma-4-12b-it-GGUF/resolve/main/mmproj-F16.gguf
+# 3. Coding & DevOps MoE LLM (30B total / 3.3B active)
+qwen3-coder-30b	Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf	https://huggingface.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/resolve/main/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf
+# 4. Multilingual 32K RAG Embedder (RU + EN)
+embedder	Qwen3-Embedding-0.6B-Q8_0.gguf	https://huggingface.co/Qwen/Qwen3-Embedding-0.6B-GGUF/resolve/main/Qwen3-Embedding-0.6B-Q8_0.gguf
+# 5. Multilingual 32K RAG Reranker (RU + EN)
+reranker	qwen3-reranker-0.6b-q8_0.gguf	https://huggingface.co/ggml-org/Qwen3-Reranker-0.6B-Q8_0-GGUF/resolve/main/qwen3-reranker-0.6b-q8_0.gguf
+# 6. Speech-to-Text (fast CPU Parakeet v3 RU/EN + 99-lang Whisper Turbo)
+stt	parakeet-tdt-0.6b-v3-Q8_0.gguf	https://huggingface.co/handy-computer/parakeet-tdt-0.6b-v3-gguf/resolve/main/parakeet-tdt-0.6b-v3-Q8_0.gguf
+stt	whisper-large-v3-turbo-Q8_0.gguf	https://huggingface.co/handy-computer/whisper-large-v3-turbo-gguf/resolve/main/whisper-large-v3-turbo-Q8_0.gguf
+# 7. Piper Offline Text-to-Speech Voices (Russian + English ONNX)
+tts-piper	ru_RU-irina-medium.onnx	https://huggingface.co/rhasspy/piper-voices/resolve/main/ru/ru_RU/irina/medium/ru_RU-irina-medium.onnx
+tts-piper	ru_RU-irina-medium.onnx.json	https://huggingface.co/rhasspy/piper-voices/resolve/main/ru/ru_RU/irina/medium/ru_RU-irina-medium.onnx.json
+tts-piper	en_US-lessac-medium.onnx	https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx
+tts-piper	en_US-lessac-medium.onnx.json	https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx.json
+EOF
+}
+
+download_ai_models() {
+  local out_root="${BACKUP_ROOT}/ai-models" ok=0 skip=0 fail=0
+  echo "==================== LOCAL AI MODELS ===================="
+  while IFS=$'\t' read -r subdir fname url; do
+    [ -z "${subdir:-}" ] && continue
+    case "$subdir" in \#*) continue ;; esac
+    local dest_dir="${out_root}/${subdir}"
+    local dest="${dest_dir}/${fname}"
+    if [ "$LIST_ONLY" != 1 ] && checksum_ok "$dest"; then
+      echo "  = OK    ai-models/${subdir}/${fname} (checksum ok)"
+      skip=$((skip+1))
+      continue
+    fi
+    echo "  · ai-models/${subdir}/${fname}  <-  ${url}"
+    [ "$LIST_ONLY" = 1 ] && continue
+    mkdir -p "$dest_dir"
+    if curl -fL --retry 3 --retry-delay 2 -C - -o "$dest" "$url"; then
+      write_checksum "$dest"
+      ok=$((ok+1))
+    else
+      echo "    !! failed: ${url}" >&2
+      fail=$((fail+1))
+    fi
+  done < <(ai_model_entries)
+  echo "done ai-models: ${ok} downloaded, ${skip} skipped, ${fail} failed"
 }
 
 download_docker_images() {
   local out_dir="${BACKUP_ROOT}/docker-images"
   echo "==================== DOCKER IMAGES ===================="
-  if ! command -v docker >/dev/null 2>&1; then
-    echo "docker not found; skipping docker images."
+  local use_skopeo=0
+  if command -v skopeo >/dev/null 2>&1; then
+    use_skopeo=1
+  elif ! command -v docker >/dev/null 2>&1; then
+    echo "neither skopeo nor docker found; skipping docker images."
     return 0
   fi
   if [ "$LIST_ONLY" = 1 ]; then
@@ -1056,35 +1296,60 @@ download_docker_images() {
     return 0
   fi
 
-  mkdir -p "$out_dir"
+  mkdir -p "$out_dir/amd64" "$out_dir/arm64" "${BACKUP_ROOT}/.tmp/skopeo"
   local ok=0 fail=0 skip=0
+  local -a d_archs=("amd64" "arm64")
+  if [ "$APP_ARCH" = "x64" ]; then d_archs=("amd64"); fi
+  if [ "$APP_ARCH" = "arm64" ]; then d_archs=("arm64"); fi
 
   while read -r img; do
     [ -z "$img" ] && continue
     local tar_name="${img//\//_}"
     tar_name="${tar_name//:/_}.tar"
-    local dest="${out_dir}/${tar_name}"
-    
-    if [ -s "$dest" ]; then
-      echo "  = OK    ${img} (already exists)"
-      skip=$((skip+1))
-      continue
-    fi
-    
-    echo "  · Pulling ${img}..."
-    if docker pull "$img" >/dev/null 2>&1; then
-      echo "  · Saving ${img} -> ${tar_name}"
-      if docker save "$img" -o "$dest"; then
-        ok=$((ok+1))
-      else
-        echo "    !! failed to save: ${img}" >&2
-        rm -f "$dest"
-        fail=$((fail+1))
+
+    local d_arch
+    for d_arch in "${d_archs[@]}"; do
+      local dest="${out_dir}/${d_arch}/${tar_name}"
+      if [ -s "$dest" ]; then
+        echo "  = OK    [${d_arch}] ${img} (already exists)"
+        skip=$((skip+1))
+        continue
       fi
-    else
-      echo "    !! failed to pull: ${img}" >&2
-      fail=$((fail+1))
-    fi
+
+      if [ "$use_skopeo" = 1 ]; then
+        local src_ref="$img"
+        case "$src_ref" in
+          *.*/*) ;;
+          */*)   src_ref="docker.io/${src_ref}" ;;
+          *)     src_ref="docker.io/library/${src_ref}" ;;
+        esac
+        echo "  · Copying [${d_arch}] ${img} -> ${d_arch}/${tar_name}"
+        if skopeo --override-os linux --override-arch "$d_arch" \
+          --tmpdir "${BACKUP_ROOT}/.tmp/skopeo" copy \
+          "docker://${src_ref}" "docker-archive:${dest}:${img}"; then
+          ok=$((ok+1))
+        else
+          echo "    !! failed to copy [${d_arch}]: ${img}" >&2
+          rm -f "$dest"
+          fail=$((fail+1))
+        fi
+      else
+        echo "  · Pulling [${d_arch}] ${img}..."
+        if docker pull --platform "linux/${d_arch}" "$img" >/dev/null 2>&1; then
+          echo "  · Saving [${d_arch}] ${img} -> ${d_arch}/${tar_name}"
+          if docker save "$img" -o "$dest"; then
+            ok=$((ok+1))
+          else
+            echo "    !! failed to save [${d_arch}]: ${img}" >&2
+            rm -f "$dest"
+            fail=$((fail+1))
+          fi
+        else
+          echo "    !! failed to pull [${d_arch}]: ${img}" >&2
+          fail=$((fail+1))
+        fi
+      fi
+    done
   done < <(default_docker_images | read_package_list)
 
   echo "done docker: ${ok} downloaded, ${skip} skipped, ${fail} failed"
@@ -1107,11 +1372,12 @@ download_python_packages() {
     return 0
   fi
 
-  mkdir -p "$out_dir"
+  mkdir -p "$out_dir" "${BACKUP_ROOT}/.tmp/pip"
   mapfile -t pkgs < <(default_python_packages | read_package_list)
   
   echo "  · Downloading python packages to ${out_dir}..."
-  if $pip_cmd download -d "$out_dir" "${pkgs[@]}"; then
+  if TMPDIR="${BACKUP_ROOT}/.tmp/pip" \
+    $pip_cmd download --no-cache-dir -d "$out_dir" "${pkgs[@]}"; then
     echo "done python: all packages downloaded successfully"
   else
     echo "!! some python packages failed to download" >&2
@@ -1133,14 +1399,25 @@ download_golang_packages() {
     return 0
   fi
 
-  mkdir -p "$out_dir"
+  mkdir -p "$out_dir" "${BACKUP_ROOT}/.tmp/go" "${BACKUP_ROOT}/.tmp/gomod" \
+    "${BACKUP_ROOT}/.tmp/gobuild"
   export GOBIN="$(cd "$out_dir" && pwd)"
   local ok=0 fail=0
 
   while read -r pkg; do
     [ -z "$pkg" ] && continue
+    local bname="${pkg%%@*}"
+    bname="${bname##*/}"
+    if [ -s "${out_dir}/${bname}" ]; then
+      echo "  = OK    ${bname} (already exists)"
+      continue
+    fi
     echo "  · go install ${pkg} -> ${out_dir}"
-    if go install "$pkg"; then
+    if TMPDIR="${BACKUP_ROOT}/.tmp/go" \
+      GOMODCACHE="${BACKUP_ROOT}/.tmp/gomod" \
+      GOCACHE="${BACKUP_ROOT}/.tmp/gobuild" \
+      GOTOOLCHAIN=auto \
+      go install "$pkg"; then
       ok=$((ok+1))
     else
       echo "    !! failed: ${pkg}" >&2
@@ -1185,6 +1462,19 @@ fi
 
 if [ "$DO_GOLANG" = 1 ]; then
   download_golang_packages
+fi
+
+if [ "$DO_MAPS" = 1 ]; then
+  download_maps
+fi
+
+if [ "$DO_AI_MODELS" = 1 ]; then
+  download_ai_models
+fi
+
+if [ "$LIST_ONLY" != 1 ] && [ -d "${BACKUP_ROOT}/.tmp" ]; then
+  chmod -R u+w "${BACKUP_ROOT}/.tmp" 2>/dev/null || true
+  rm -rf "${BACKUP_ROOT}/.tmp"
 fi
 
 echo "==================== ALL DONE ===================="

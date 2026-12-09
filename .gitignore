@@ -9,3 +9,6 @@ backups/
 .DS_Store
 
 output.log
+*.log
+phone_apps*.txt
+*.local.*
