@@ -31,7 +31,7 @@ $OutDir   = Join-Path (Join-Path $RepoDir "backup") "apps"
 Write-Host "OS=$Os  ARCH=$(if($Arch){$Arch}else{'all'})  TYPES=$(if($InstallersOnly){'installers'}else{'all'})  ->  $OutDir"
 
 function Test-InstallerExt([string]$ext) {
-    return $ext -in @("rpm", "deb", "dmg", "pkg", "msi", "exe", "apk")
+    return $ext -in @("rpm", "deb", "dmg", "pkg", "msi", "exe", "apk", "jar", "tar.zst")
 }
 
 function ConvertTo-SafeFileName([string]$name) {
@@ -106,14 +106,19 @@ function Resolve-Dir([string]$url, [string[]]$segs) {
 # Resolve a source spec to a concrete URL (returns $null if unresolved).
 function Resolve-Url([string]$src) {
     if ($src -like "gh:*") {
-        # gh:owner/repo:REGEX  -> newest release asset matching REGEX (web-scraped)
+        # gh:owner/repo:REGEX -> newest release asset matching REGEX
         $body  = $src.Substring(3)
         $repo  = $body.Split(":")[0]
         $regex = $body.Substring($repo.Length + 1)
         $tag   = Get-GhLatestTag $repo
+        if (-not $tag) {
+            $relHtml = (Invoke-WebRequest -Uri "https://github.com/$repo/releases" -UseBasicParsing).Content
+            $m = [regex]::Match($relHtml, "/$repo/releases/tag/([^""]+)")
+            if ($m.Success) { $tag = $m.Groups[1].Value }
+        }
         if (-not $tag) { return $null }
         $html  = (Invoke-WebRequest -Uri "https://github.com/$repo/releases/expanded_assets/$tag" -UseBasicParsing).Content
-        $file  = [regex]::Matches($html, "/$repo/releases/download/[^""]+") |
+        $file  = [regex]::Matches($html, '/[^/]+/[^/]+/releases/download/[^"]+') |
                  ForEach-Object { $_.Value.Split("/")[-1] } |
                  Where-Object { $_ -match $regex } | Select-Object -First 1
         if ($file) { return "https://github.com/$repo/releases/download/$tag/$file" }
@@ -136,14 +141,22 @@ function Resolve-Url([string]$src) {
         return (Resolve-Dir $segs[0] $segs[1..($segs.Count-1)])
     }
     elseif ($src -like "page:*") {
-        # page:URL|REGEX -> first absolute link on a page whose URL matches REGEX
+        # page:URL|REGEX -> first absolute link matching REGEX
         $body  = $src.Substring(5)
         $base  = $body.Split("|")[0]
         $regex = $body.Substring($base.Length + 1)
         $html  = (Invoke-WebRequest -Uri $base -UseBasicParsing).Content
-        $link  = [regex]::Matches($html, 'https?://[^"'' <>]+') |
+        $link  = [regex]::Matches($html, 'https?://[^"'' <>)]+') |
                  ForEach-Object { $_.Value } | Where-Object { $_ -match $regex } | Select-Object -First 1
         return $link
+    }
+    elseif ($src -like "verurl:*") {
+        $body = $src.Substring(7)
+        $vurl = $body.Split("|")[0]
+        $tmpl = $body.Substring($vurl.Length + 1)
+        $ver  = ((Invoke-WebRequest -Uri $vurl -UseBasicParsing).Content).Trim()
+        if (-not $ver) { return $null }
+        return ($tmpl -replace '\{ver\}',$ver)
     }
     elseif ($src -like "http*://*") { return $src }
     return $null

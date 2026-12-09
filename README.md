@@ -2,11 +2,16 @@
 
 > **One script, four platforms, complete offline recovery.**
 >
-> Automated download of **361 app installers & APKs** (Linux, macOS, Windows,
-> Android), **259 Fedora repo packages** with all dependencies, **14 bootable
-> ISO images**, **27 VSCode extensions**, **31 Docker images**, **40 Python
-> packages**, and **18 Go tools** - everything needed to rebuild a workstation
-> and phone toolkit with zero internet access.
+> Automated download of **720 app installers, Helm plugins, JDBC drivers &
+> APKs** (Linux, macOS, Windows, Android), **269 Fedora repo packages** with all
+> dependencies, **39 bootable Desktop, Server, CoreOS, Special & Rescue ISOs**
+> (`amd64` + `arm64`), **27 VSCode extensions**, **60 exact-pinned multi-arch
+> Docker images** (`amd64` + `arm64`, 120 `.tar` archives), **12 offline maps**
+> (Georgia + Moscow/MO), **14 local AI model files** (GGUF + ONNX), **42 Python
+> packages**, and **18 Go tools**.
+>
+> 📖 **See [CATALOG.md](CATALOG.md) for the complete offline manual describing
+> every app, AI model, Android tool, map, ISO, and Docker service.**
 
 ---
 
@@ -14,35 +19,44 @@
 
 | Category | Count | Description |
 |---|---|---|
-| **App installers** | 361 entries | RPM, DEB, DMG, PKG, MSI, EXE, APK, zip |
-| **Fedora repo** | 259 packages | Full dep tree via `dnf download --resolve` |
+| **App installers** | 720 entries | 199 tools across Lin, Mac, Win, Android |
+| **Fedora repo** | 269 packages | Full dep tree + `repodata` local DNF mirror |
 | **Ubuntu/Debian** | 37 packages | Optional, network/remote diagnostics focus |
-| **Boot/rescue ISOs** | 14 images | Fedora, Ubuntu, Debian, Kali, Arch, PE |
-| **VSCode plugins** | 27 .vsix | Python, Go, Docker, K8s, Terraform, AI tools |
-| **Docker images** | 31 .tar | Base OS, runtimes, DBs, proxies, Ollama |
-| **Python packages** | 40 wheels | Web, data science, scraping, DevOps, CLI |
+| **Boot/server ISOs** | 39 images | Desktop, Server, CoreOS, Special, Rescue |
+| **VSCode plugins** | 27 .vsix | Python, Go, C++, Rust, K8s, Terraform, AI |
+| **Docker images** | 60 x 2 arch | Exact pinned versions (`amd64` + `arm64`) |
+| **Offline maps** | 12 archives | Georgia + Moscow/MO (OsmAnd, OMaps, PBF) |
+| **Local AI models** | 14 files | Qwen4, Gemma4, Coder, RAG, STT, Piper TTS |
+| **Python packages** | 42 wheels | Web, ML, DevOps, Aider, Argos Translate |
 | **Go tools** | 18 binaries | `dlv`, `gopls`, `golangci-lint`, `staticcheck` |
 
 ### App Categories
 
 | Group | Apps | Examples |
 |---|---|---|
-| 🌐 Browsers | 24 | Chrome, Brave, Firefox, Vivaldi, Tor, Opera, Floorp |
-| 🛠️ DevOps / K8s | 72 | Terraform, Helm, Helmfile, Kustomize, kubectl, k9s |
-| 💬 Communications | 15 | Telegram, Slack, Zoom, Discord |
-| 🔒 Security | 10 | KeePassXC, VeraCrypt |
-| 🌐 Network | 24 | Postman, Insomnia, Wireshark, Nmap, WinMTR, v2rayN |
-| 🗄️ Database | 5 | DBeaver |
-| 📐 CAD / EDA | 11 | FreeCAD, OpenSCAD, KiCad |
-| 💻 Dev / IDEs | 36 | VSCode, VSCodium, Zed, Cursor, PyCharm, IntelliJ |
+| 🌐 Browsers | 32 | Chrome, Brave, Firefox, Vivaldi, Tor, Opera, Floorp |
+| ☸️ Kubernetes | 84 | K3s, kind, minikube, talosctl, kubectl, ArgoCD, Flux |
+| 🧩 Helm Plugins | 22 | diff, secrets, unittest, cm-push, helm-s3, helm-git |
+| 🏗️ IaC | 29 | Terraform, OpenTofu, Terragrunt, TFLint, Packer, Pulumi |
+| ☁️ Cloud CLIs | 15 | AWS CLI v2, Google Cloud CLI, rclone |
+| 💬 Communications | 21 | Telegram, Slack, Zoom, Discord, Thunderbird |
+| 🔒 Security | 47 | KeePassXC, Bitwarden, VeraCrypt, Vault, step, mkcert |
+| 🌐 Network | 26 | Postman, Insomnia, HTTPie, Wireshark, Nmap, v2rayN |
+| 🖥️ Remote Access | 24 | RustDesk, Tabby, PuTTY, WinSCP, Termius, TigerVNC |
+| 🗄️ Database | 14 | DBeaver + 5 offline JDBC `.jar` drivers, SQLiteBrowser |
+| 📐 CAD / 3D | 24 | FreeCAD, OrcaSlicer, LibreCAD, SweetHome3D, KiCad |
+| 🗺️ GIS / Maps | 4 | QGIS, GPXSee, JOSM (+ QMapShack/Viking in Fedora RPMs) |
+| 💻 Dev / IDEs | 31 | VSCode, VSCodium, Zed, PyCharm, IntelliJ, ImHex, Git |
+| 🤖 Offline & AI | 80 | LM Studio, llama.cpp, Ollama, Hermes, AGY, Claude |
 | 🔤 Languages | 30 | Python, uv, Go, Node.js, Rust, Java (Temurin 8/21) |
-| 📦 Containers | 18 | Docker Desktop/Engine, Podman, Rancher Desktop |
-| 🎬 Media | 25 | OBS, Shotcut, Audacity, HandBrake, VLC, GIMP, Blender |
-| 📝 Office | 23 | LibreOffice + RU, Obsidian, Neovim, Notepad++ |
-| 🔧 Utilities | 41 | Rufus, Etcher, draw.io, 7-Zip, scrcpy, Steam |
+| 📦 Containers | 38 | Docker, Podman, nerdctl-full, Trivy, dive, lazydocker |
+| 🎬 Media | 45 | OBS, Kdenlive, GIMP 3, Krita, Blender, FFmpeg, yt-dlp |
+| 📝 Office & Text | 49 | LibreOffice, OnlyOffice, Obsidian, Helix, Sublime |
+| 🔧 Utilities | 42 | LocalSend, Syncthing, Etcher, draw.io, 7-Zip, scrcpy |
 | 🔌 Arduino | 12 | Arduino IDE/CLI, MicroPython Lab |
 | 🖥️ Virtualization | 11 | VirtualBox, Vagrant |
-| 📱 Mobile (APK) | 4 | OsmAnd~, CPU X, WiFiman, eSIM-On-SIM |
+| 📱 Mobile (APK) | 35 | OsmAnd~, Exclave, Amnezia, Shizuku, Aegis, Briar |
+| 🗂️ Russian (`ru`) | 5 | Isolated `yc` CLI, `2gis` APK (+ `ru/mobile-pulled`) |
 
 ---
 
@@ -100,6 +114,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\backup.ps1 -Os android
 | Flag | Description |
 |---|---|
 | `--list` | Dry-run: show what would be downloaded |
+| `--out DIR` | Write all downloads and temp caches into `DIR` |
 | `--portable` | Include all formats (`--all-formats` alias) |
 | `--os <os>` | Target `linux`, `macos`, `windows`, or `android` |
 | `--arch <arch>` | Target `x64` or `arm64` |
@@ -116,6 +131,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\backup.ps1 -Os android
 | `--no-docker` | Skip Docker image tar backups |
 | `--no-python` | Skip Python wheel downloads |
 | `--no-golang` | Skip Go tool binary builds |
+| `--no-maps` | Skip offline map downloads (Georgia + Moscow/MO) |
+| `--no-ai-models` | Skip local GGUF/ONNX AI model downloads |
 
 ### backup.ps1 (Windows)
 
@@ -136,10 +153,10 @@ an external drive mounted at `/mnt/usb/bkp` (adjust paths as needed).
 ### 1. Verify Checksums Before Installing
 
 ```bash
-# verify a single downloaded file
-cd backup/apps/devops/helm/linux-x64 && sha256sum -c *.sha256
+# Verify a single downloaded file
+cd backup/apps/k8s/helm/linux-x64 && sha256sum -c *.sha256
 
-# verify the entire Fedora RPM mirror
+# Verify the entire Fedora RPM mirror
 cd backup/repo-packages/fedora-44-x86_64 && sha256sum -c SHA256SUMS
 ```
 
@@ -170,6 +187,11 @@ EOF
 # Now install ANY backed-up package with automatic dependency resolution:
 sudo dnf --disablerepo='*' --enablerepo=offline-local install \
   git neovim tmux wireshark virt-manager podman android-tools
+
+# Or without editing /etc/yum.repos.d (once repodata/ exists in the folder):
+sudo dnf --disablerepo='*' \
+  --repofrompath=offline,/mnt/usb/bkp/backup/repo-packages/fedora-44-x86_64 \
+  --enablerepo=offline --nogpgcheck install git neovim ./any-vendor-app.rpm
 ```
 
 **Standalone vendor `.rpm` & LibreOffice `.rpm.tar.gz`:**
@@ -203,8 +225,8 @@ Archives in `backup/apps/` fall into three patterns:
 
 ```bash
 mkdir -p /tmp/unpack
-tar -xf backup/apps/devops/k9s/linux-x64/k9s_Linux_amd64.tar.gz -C /tmp/unpack
-# or: unzip backup/apps/devops/terraform/linux-x64/terraform_*.zip -d /tmp/pkg
+tar -xf backup/apps/k8s/k9s/linux-x64/k9s_Linux_amd64.tar.gz -C /tmp/unpack
+# or: unzip backup/apps/iac/terraform/linux-x64/terraform_*.zip -d /tmp/pkg
 
 # install binary with rwxr-xr-x permissions into /usr/local/bin
 sudo install -m 0755 /tmp/unpack/k9s /usr/local/bin/k9s
@@ -250,7 +272,7 @@ Terminal=false
 
 ```bash
 # AWS CLI v2 (.zip)
-unzip backup/apps/devops/awscli/linux-x64/awscli-exe-linux-x86_64.zip -d /tmp
+unzip backup/apps/cloud/awscli/linux-x64/awscli-exe-linux-x86_64.zip -d /tmp
 sudo /tmp/aws/install
 
 # Static Docker Engine (.tgz) when RPM is not used
@@ -291,9 +313,23 @@ sudo ln -sf /opt/keepassxc/AppRun /usr/local/bin/keepassxc
 ### 5. Raw `.bin` Executables and `.run` Installers
 
 ```bash
-# Raw binaries (kubectl, docker-compose, kops, sops, rustup-init)
+# Raw binaries (kubectl, k3s, docker-compose, kops, sops, rustup-init)
 sudo install -m 0755 \
-  backup/apps/devops/kubectl/linux-x64/kubectl /usr/local/bin/kubectl
+  backup/apps/k8s/kubectl/linux-x64/kubectl /usr/local/bin/kubectl
+
+# Air-gapped K3s Kubernetes cluster (zero internet, amd64 or arm64)
+sudo install -m 0755 backup/apps/k8s/k3s/linux-x64/k3s /usr/local/bin/k3s
+sudo mkdir -p /var/lib/rancher/k3s/agent/images
+sudo cp backup/apps/k8s/k3s-airgap-images/linux-x64/*.tar.zst \
+  /var/lib/rancher/k3s/agent/images/
+# Start single-node offline Kubernetes server:  sudo k3s server &
+
+# Offline Helm plugins (extract into ~/.local/share/helm/plugins/)
+mkdir -p ~/.local/share/helm/plugins
+for p in backup/apps/helm-plugins/*/linux-x64/*; do
+  [[ "$p" == *.sha256 ]] && continue
+  tar -xf "$p" -C ~/.local/share/helm/plugins/
+done
 
 # Generic Linux .run installer (VirtualBox)
 chmod +x backup/apps/virtualization/virtualbox/linux-x64/VirtualBox-*.run
@@ -312,8 +348,8 @@ for f in backup/vscode-extensions/*.vsix; do
   code --install-extension "$f"     # or: codium / cursor
 done
 
-# Docker / Podman offline images (.tar)
-for f in backup/docker-images/*.tar; do
+# Docker / Podman offline images (.tar - pick amd64 or arm64 for the host!)
+for f in backup/docker-images/amd64/*.tar; do
   docker load -i "$f"               # or: podman load -i "$f"
 done
 
@@ -447,19 +483,23 @@ go doc net/http.ListenAndServe
 
 ```
 2_lin_win_mac_apps_bkp/
-├── README.md                  # this file + offline recovery manual
-├── apps.tsv                   # 361 app entries - the main download manifest
+├── README.md                  # this file + offline installation manual
+├── CATALOG.md                 # full catalog: what every app, model & ISO does
+├── apps.tsv                   # 720 app entries - the main download manifest
 ├── scripts/
 │   ├── backup.sh              # Linux/macOS unified downloader
 │   ├── backup.ps1             # Windows PowerShell downloader
+│   ├── adb_pull_phone_apps.sh # USB ADB puller (isolates Russian apps to ru/)
 │   └── homedir_configs_bkp.sh # zip $HOME and /etc configs
 └── backup/                    # .gitignored - downloaded payload
-    ├── apps/                  #   installers by group/app/os-arch/
-    ├── repo-packages/         #   Fedora/Ubuntu RPM/DEB caches
+    ├── apps/                  #   installers by group/app/os-arch/ (incl. ru/)
+    ├── repo-packages/         #   Fedora/Ubuntu RPM/DEB caches + repodata
     │   └── fedora-44-x86_64/  #     full dependency tree
-    ├── iso/                   #   bootable OS and rescue images
+    ├── iso/                   #   Desktop, Server, CoreOS, Special, Rescue ISOs
     ├── vscode-extensions/     #   .vsix plugins for offline IDE setup
-    ├── docker-images/         #   docker save .tar archives
+    ├── docker-images/         #   amd64/ & arm64/ exact-pinned .tar images
+    ├── maps/                  #   OsmAnd, Organic Maps & Geofabrik map files
+    ├── ai-models/             #   GGUF & ONNX weights (LLM, RAG, STT, TTS)
     ├── python-packages/       #   pip wheel/sdist cache
     └── golang-packages/       #   compiled Go CLI binaries
 ```
@@ -486,25 +526,33 @@ group    app    os    arch    ext    source
 
 ---
 
-## 💿 ISO Images
+## 💿 ISO Images (39 images - `amd64` + `arm64`)
 
-Auto-downloaded by `backup.sh`:
+Auto-downloaded by `backup.sh` (Desktop Linux restricted to full Fedora &
+Ubuntu editions; Debian is included strictly as Server DVD/netinst):
 
-| Image | Purpose |
-|---|---|
-| **Fedora Workstation** | Main desktop Linux |
-| **Ubuntu Desktop LTS** | Ubuntu 26.04 LTS desktop |
-| **Debian netinst** | Minimal Debian stable installer |
-| **Kali Linux** | Security / pentest distro |
-| **Arch Linux** | Rolling-release Linux |
-| **Hiren's BootCD PE** | Windows PE rescue & diagnostics |
-| **Rescuezilla** | GUI backup / restore / clone |
-| **Ventoy** | Multi-boot USB creator (Linux + Windows builds) |
-| **GParted Live** | Partition management live CD |
-| **Clonezilla Live** | Disk imaging & cloning |
-| **SystemRescue** | Advanced Linux system rescue toolkit |
-| **Redo Rescue** | Easy GUI backup and recovery |
-| **UBCD** | Legacy BIOS diagnostic tool collection |
+| Image | Arch | Purpose |
+|---|---|---|
+| **Fedora Workstation Live** | amd64, arm64 | Full GNOME desktop Linux |
+| **Fedora KDE Desktop Live** | amd64, arm64 | Full KDE Plasma desktop Linux |
+| **Ubuntu Desktop 26.04 LTS** | amd64, arm64 | Full Ubuntu LTS desktop |
+| **Kali Linux Installer** | amd64, arm64 | Full offline security distro |
+| **Proxmox VE** | amd64, arm64 | Bare-metal virtualization OS |
+| **TrueNAS SCALE** | amd64 | ZFS storage & NAS appliance OS |
+| **Talos Linux** | amd64, arm64 | Immutable Kubernetes server OS |
+| **OpenWrt EFI** | amd64, arm64 | Router & firewall OS image |
+| **Debian Server DVD/netinst** | amd64, arm64 | Offline Debian Server install |
+| **Ubuntu Server 26.04 LTS** | amd64, arm64 | Ubuntu LTS live-server |
+| **Fedora Server 44 DVD** | amd64, arm64 | Full offline Fedora Server |
+| **Fedora CoreOS Live** | amd64, arm64 | Immutable container/Docker OS |
+| **Rocky Linux 10 Minimal** | amd64, arm64 | Enterprise RHEL-compatible OS |
+| **Alpine Linux Standard** | amd64, arm64 | Lightweight Docker host & CLI |
+| **Fedora Rescue / Netinst** | arm64 | Linux rescue & chroot for ARM |
+| **Hiren's BootCD PE** | amd64 | Windows PE rescue & diagnostics |
+| **Rescuezilla / Redo Rescue** | amd64 | GUI disk backup, restore, clone |
+| **GParted / Clonezilla Live** | amd64 | Partitioning & disk imaging |
+| **SystemRescue / UBCD** | amd64 | Linux & BIOS rescue toolkits |
+| **Ventoy (Linux + Windows)** | amd64, arm64 | Multi-boot USB creator |
 
 ### ⚠️ Manual Download Required
 
@@ -519,7 +567,74 @@ Save manually into `backup/iso/windows11/` and `backup/iso/strelec-winpe/`.
 
 ---
 
-## 📦 Fedora Repo Packages (259 packages)
+## ✅ Offline Readiness Checklist (Manual & Extra Data)
+
+Use this checklist to close remaining offline gaps that depend on your hardware,
+personal phones, or large data archives:
+
+### 1. Local AI Models (`backup/ai-models/` - one compact model per role)
+
+`./scripts/backup.sh` automatically downloads these 14 `.gguf` / `.onnx` files
+(pass `--no-ai-models` to skip) so `llama.cpp`, `lmstudio`, `ollama`, and `jan`
+work with zero internet:
+
+- [ ] **Flagship All-in-One (Chat + Reasoning + Vision, 64 GB RAM):**
+      `qwen4:35b-a3b-q4_K_M` (`unsloth/Qwen4-35B-A3B-GGUF`, ~36 GB; MoE with
+      only 3B active params per token - fast on CPU/iGPU, 1M context)
+- [ ] **Compact Multimodal Fallback (fits any 16 GB RAM laptop):**
+      `gemma4:12b` (~7.5 GB, native vision + audio) or `qwen3.5:9b` (~6.6 GB)
+- [ ] **Coding & DevOps MoE LLM (fits 24-32 GB RAM):**
+      `qwen3-coder:30b-a3b-q4_K_M` (~19 GB, 3.3B active MoE) or `devstral:24b`
+- [ ] **Embeddings (32K context multilingual RAG RU/EN):**
+      `qwen3-embedding:0.6b-q8_0` (~639 MB) or `qwen3-embedding:4b-q4_K_M`
+- [ ] **Reranker (second-stage RAG accuracy RU/EN):**
+      `ggml-org/Qwen3-Reranker-0.6B-Q8_0-GGUF` (~640 MB) or `4B` (~2.5 GB)
+- [ ] **Speech-to-Text (fast CPU voice/video transcription RU/EN):**
+      `parakeet-tdt-0.6b-v3-gguf` (~650 MB) or `whisper-large-v3-turbo-gguf`
+- [ ] **Text-to-Speech (offline voice synthesis):** `Piper TTS` binary + `ru_RU`
+      and `en_US` `.onnx` voices (~150 MB)
+- [ ] **Offline Machine Translation:** `Argos Translate` or `NLLB-200-600M`
+      (`ru <-> en` packages, ~1.2 GB)
+
+### 2. Android Phone Apps Audit & Direct `adb` Pull
+
+- [ ] **Export user-installed app list from each phone over USB:**
+      ```bash
+      adb devices
+      adb shell pm list packages -3 | cut -d: -f2 | sort > phone_apps.txt
+      ```
+- [ ] **Add clean FOSS / vendor-hosted apps** from `phone_apps.txt` to
+      `apps.tsv` (GitHub/GitLab Releases, official vendor APKs, F-Droid,
+      IzzyOnDroid, or Aptoide single-APK API; avoid Cloudflare-gated mirrors
+      like APKMirror/APKPure in automated scripts).
+- [ ] **Pull banking, OEM hardware/camera, or split-APK apps directly from
+      Android devices** (Samsung, OnePlus, Sony, Pixel, etc.) using
+      `./scripts/adb_pull_phone_apps.sh` (Russian apps are isolated into
+      `backup/apps/ru/mobile-pulled/<pkg>/`, while international apps go to
+      `backup/apps/mobile-pulled/<pkg>/`; restore with
+      `adb install-multiple *.apk`):
+      ```bash
+      ./scripts/adb_pull_phone_apps.sh --out backup
+      ```
+
+### 3. Offline Maps, Knowledge Bases, Caches & Secrets
+
+- [ ] **Manual ISOs:** Windows 11 (`backup/iso/windows11/`) and Sergei Strelec
+      WinPE (`backup/iso/strelec-winpe/`).
+- [ ] **Extra Offline Maps:** `backup.sh` auto-downloads **Georgia** and
+      **Moscow + Moscow Oblast** (`--no-maps` to skip); add any extra regions
+      (`.obf.zip`, `.mwm`, `.osm.pbf`, `.mbtiles`) into `backup/maps/`.
+- [ ] **Offline Knowledge (Kiwix `.zim` archives):** Wikipedia (RU/EN),
+      ArchWiki, StackOverflow, DevDocs, and iFixit into `backup/zim/`.
+- [ ] **Security & CLI caches:** Trivy offline vulnerability DB (`trivy image
+      --download-db-only --cache-dir backup/trivy-db`) and `tldr --update`.
+- [ ] **Workstation configs & credentials:** run
+      `./scripts/homedir_configs_bkp.sh --with-secrets`, plus back up `.kdbx`
+      password databases and offline 2FA recovery codes onto encrypted media.
+
+---
+
+## 📦 Fedora Repo Packages (269 packages)
 
 System-level packages backed up via `dnf download --resolve --alldeps`, not
 standalone installers. Pass `--fedora-installed` to also include every
@@ -544,8 +659,8 @@ standalone installers. Pass `--fedora-installed` to also include every
 `hfsplus-tools` `hdparm` `nvme-cli` `pciutils` `usbutils` `efibootmgr`
 `fwupd` `testdisk` `ddrescue` `kde-partitionmanager` `mediawriter`
 
-**Desktop, KDE, OCR & media:**
-`plasma-workspace-x11` `libreoffice` `gimp` `gimp-devel`
+**Desktop, KDE, OCR, GIS & media:**
+`plasma-workspace` `libreoffice` `gimp` `gimp-devel`
 `libheif-freeworld` `inkscape` `blender` `audacity` `vlc` `flameshot`
 `telegram-desktop` `librecad` `kicad` `kicad-packages3d` `kicad-doc`
 `ffmpeg-libs` `obs-studio` `mpv` `ktorrent` `pdftk-java` `kdenlive`
@@ -555,7 +670,8 @@ standalone installers. Pass `--fedora-installed` to also include every
 `tesseract-langpack-rus` `ghostscript` `libavcodec-freeworld` `x265-libs`
 `gstreamer1-plugin-libav` `gstreamer1-plugin-openh264`
 `gstreamer1-plugins-bad-freeworld` `gstreamer1-plugins-ugly` `v4l-utils`
-`alsa-utils` `pipewire-utils`
+`alsa-utils` `pipewire-utils` `HandBrake` `HandBrake-gui` `steam` `qgis`
+`gpxsee` `qmapshack` `viking` `kate` `pdfarranger` `sqlitebrowser`
 
 **Mobile, smartcards & GPG:**
 `android-tools` `scrcpy` `kde-connect` `opensc` `pcsc-lite`
@@ -677,8 +793,8 @@ installation across VSCode, VSCodium, Cursor, Windsurf, and compatible forks.
 
 ## 📋 Requirements
 
-- **Linux**: `bash`, `curl`, `sha256sum`; optional `dnf`, `docker`, `pip3`,
-  `go`, `zip` (for `homedir_configs_bkp.sh`)
+- **Linux**: `bash`, `curl`, `sha256sum`; optional `dnf`, `skopeo` (or
+  `docker`), `pip3`, `go`, `createrepo_c`, `zip` (for `homedir_configs_bkp.sh`)
 - **macOS**: `bash`, `curl`, `shasum`
 - **Windows**: PowerShell 5.1+
 
