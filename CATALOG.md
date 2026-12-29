@@ -240,8 +240,9 @@ echo "Offline local speech synthesis test without internet." | \
 Kept strictly isolated in a single directory for clean separation:
 - `yc`: Yandex Cloud CLI (`linux`, `macos`, `windows`).
 - `2gis`: 2GIS offline city directory & navigator Android `.apk`.
-- `ru/mobile-pulled/`: Destination used by `scripts/adb_pull_phone_apps.sh` for
-  regional banking, payment, telecom, transit, and navigation APK bundles.
+- `ru/mobile-pulled/<device>/`: Per-device destination used by
+  `scripts/adb_pull_phone_apps.sh` for regional non-financial navigation,
+  transit, and utility APK bundles.
 
 ---
 
@@ -273,14 +274,20 @@ Kept strictly isolated in a single directory for clean separation:
   `brave-android`, `vivaldi-android`, `fennec` (Firefox F-Droid), `duckduckgo`.
 
 ### Phone-Pulled Split & Vendor APKs (`scripts/adb_pull_phone_apps.sh`)
-Pulls exact signed single & split APKs (`base.apk` + `split_config.*.apk`)
-directly from connected Android devices (Samsung, OnePlus, Sony, Pixel, and
-rugged OEMs) over USB without touching Play Store or Cloudflare mirrors:
-- `backup/apps/mobile-pulled/`: OEM camera/sensor utilities, international
-  banking & telecom apps, offline astronomy/map/measurement tools, printing
-  utilities, SSH/VPN clients, and mobile AI assistants.
-- `backup/apps/ru/mobile-pulled/`: Isolated regional banking, payment, telecom,
-  transit, and navigation split-APK bundles.
+Pulls exact signed single & split APKs (`base.apk` + `split_config.*.apk`),
+`SHA256SUMS`, and `MANIFEST.tsv` directly from connected Android devices into
+per-device directories over USB without touching Play Store or Cloudflare
+mirrors (personal device slugs and private package lists live in gitignored
+`scripts/private/phone_apps.private.sh`; see `.sample`):
+- `backup/apps/mobile-pulled/<device>/oem/`: Vendor camera, gallery, IR/sensor,
+  and hardware utility apps.
+- `backup/apps/mobile-pulled/<device>/user/`: Non-bloatware user-installed
+  (`pm list packages -3`) international productivity, media, map, diagnostic,
+  printing, SSH/VPN, browser, and AI apps.
+- `backup/apps/private-sensitive/<device>/` (mode `0700`): Isolated local vault
+  for banking, payment, crypto-wallet, hardware-wallet, carrier, and 2FA apps.
+- `backup/apps/ru/mobile-pulled/<device>/`: Isolated regional non-financial
+  navigation, transit, and utility split-APK bundles.
 
 ---
 

@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Copy to scripts/private/phone_apps.private.sh and fill locally.
+# Real files in scripts/private/ (except *.sample) are gitignored so personal
+# phone models, banking apps, crypto wallets, and carrier IDs stay private.
+
+# Optional custom device-slug mapping (brand:market:model:device, lowercase)
+private_detect_phone_slug() {
+  local key="$1"
+  case "$key" in
+    # *vendor*:*model*:*) echo "my-phone"; return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+# Optional extra OEM hardware/camera packages for your personal devices
+private_oem_packages() {
+  cat <<'EOF'
+# com.vendor.camera
+EOF
+}
+
+# Optional banking, crypto-wallet, payment, eSIM/carrier, and 2FA packages
+# (routed into chmod 0700 backup/apps/private-sensitive/<device>/<package>/)
+private_sensitive_packages() {
+  cat <<'EOF'
+# com.example.mobilebank
+# io.metamask
+EOF
+}
+
+# Optional extra non-sensitive personal packages
+private_user_packages() {
+  cat <<'EOF'
+# com.example.customapp
+EOF
+}
+
+# Optional extra regional (ru) non-financial packages
+private_ru_packages() {
+  cat <<'EOF'
+# ru.example.transit
+EOF
+}

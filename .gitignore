@@ -12,3 +12,7 @@ output.log
 *.log
 phone_apps*.txt
 *.local.*
+*.private.*
+scripts/private/*
+!scripts/private/
+!scripts/private/*.sample

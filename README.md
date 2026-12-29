@@ -607,13 +607,17 @@ work with zero internet:
       `apps.tsv` (GitHub/GitLab Releases, official vendor APKs, F-Droid,
       IzzyOnDroid, or Aptoide single-APK API; avoid Cloudflare-gated mirrors
       like APKMirror/APKPure in automated scripts).
-- [ ] **Pull banking, OEM hardware/camera, or split-APK apps directly from
-      Android devices** (Samsung, OnePlus, Sony, Pixel, etc.) using
-      `./scripts/adb_pull_phone_apps.sh` (Russian apps are isolated into
-      `backup/apps/ru/mobile-pulled/<pkg>/`, while international apps go to
-      `backup/apps/mobile-pulled/<pkg>/`; restore with
-      `adb install-multiple *.apk`):
+- [ ] **Pull OEM hardware/camera, user, and sensitive split-APK apps directly
+      from each connected Android device** using
+      `./scripts/adb_pull_phone_apps.sh` (personal device mappings and private
+      banking/crypto lists live in gitignored
+      `scripts/private/phone_apps.private.sh`; OEM apps land in
+      `backup/apps/mobile-pulled/<device>/oem/`, general user apps in
+      `backup/apps/mobile-pulled/<device>/user/`, banking/crypto/2FA apps in
+      `0700` `backup/apps/private-sensitive/<device>/`, and regional `ru` apps
+      in `backup/apps/ru/mobile-pulled/<device>/`):
       ```bash
+      ./scripts/adb_pull_phone_apps.sh --list
       ./scripts/adb_pull_phone_apps.sh --out backup
       ```
 
